@@ -68,6 +68,15 @@ The setup wizard walks you through the brain: pick a provider, paste your API ke
 
 Gated tools are auto-denied over the API — approvals live in the dashboard and Bridge.
 
+## Browser engine — the guarded web
+
+`jarvis browser enable` switches on a controlled browser the agent can drive:
+
+- **navigate / read** (every tier): open a public page, read its text. Every fetch — including every redirect hop and, on the playwright backend, every subresource the page requests — passes the SSRF gate (scheme, host, resolved-IP validation; internal hosts and private IPs are refused before any network request). Page text enters the brain labeled `UNTRUSTED` and size-capped.
+- **click / type / scroll / screenshot** (PRO license + act-tier grant): act on the open page. Money and account steps are **hard-refused in code** — checkout/payment URLs, pay buttons and credential fields (card number, CVV, password, OTP) never complete under automation; you finish purchases yourself. Every executed action lands in the access ledger and the HUD action log; a per-navigation step budget, a rate limit, and the kill switch bound runaway sessions.
+
+Two backends: a zero-dependency stdlib fetcher (navigate + read) and an optional headless-Chromium backend (`pip install "jarvis-ai[browser]"` then `playwright install chromium`).
+
 ## Living presence
 
 - **Wake word** — `jarvis wake`: hands-free, configurable phrase (`jarvis settings set voice.wake_phrase "Hey UMBRA"` — the default), push-to-talk fallback, strictly opt-in.
@@ -96,6 +105,7 @@ Gated tools are auto-denied over the API — approvals live in the dashboard and
 | `jarvis wake` | Hands-free wake-word mode (`--stream`: live captions on the HUD, kill-switch aware, streaming provider layer) |
 | `jarvis personality show / set` | Honorific, verbosity, humor, proactivity |
 | `jarvis voice show / set` / `jarvis hud show / theme` | TTS profile · HUD theme |
+| `jarvis browser status / enable / disable` | The browser engine: navigate/read pages (assist tier), click/type/scroll/screenshot (PRO + act grant) |
 | `jarvis intro` | The 10-second boot sequence (`--no-audio` works) |
 | `jarvis update check` | Newer signed release lookup (report-only) |
 | `jarvis diagnostics bundle` | Redacted support bundle |
@@ -105,7 +115,7 @@ Gated tools are auto-denied over the API — approvals live in the dashboard and
 
 ## Eval baseline
 
-UMBRA ships a 25-scenario behavior baseline (tool calling, gate enforcement, destructive-action confirmations, memory, prompt-injection plumbing, persona) that proves changes do not regress:
+UMBRA ships a 40-scenario behavior baseline (tool calling, gate enforcement, destructive-action confirmations, memory, prompt-injection plumbing, persona, HUD, voice, gestures, browser) that proves changes do not regress:
 
 ```bash
 jarvis eval run                      # offline, scripted fixtures - CI mode
@@ -113,7 +123,7 @@ jarvis eval run --category memory    # one category
 jarvis eval compare old.json new.json
 ```
 
-Offline runs replay recorded fixtures against the real agent machinery — deterministic, no network. Two scenarios are honestly marked `known_failure` (the agent-level PRO upgrade hint and the honorific reaching the system prompt — both deferred); the suite counts them separately.
+Offline runs replay recorded fixtures against the real agent machinery — deterministic, no network.
 
 ## Security model
 

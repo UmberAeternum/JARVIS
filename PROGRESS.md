@@ -1,6 +1,6 @@
 # PROGRESS — Phases 11–20 autonomous run
 
-**Status: Phase 11 DONE (tag phase-11, pushed). Phase 12 DONE (tag phase-12, pushed). Phase 13 DONE (tag phase-13). Current: phase-14 next.**
+**Status: Phase 11 DONE (tag phase-11, pushed). Phase 12 DONE (tag phase-12, pushed). Phase 13 DONE (tag phase-13). Phase 14 DONE (tag phase-14). Current: phase-15 next.**
 
 ## Verify-first results (2026-11-10, final)
 
@@ -37,7 +37,9 @@ Toolchain: Python 3.12.10 (user scope, `%LOCALAPPDATA%\Programs\Python\Python312
 - phase-13 Hand gestures — **DONE** (gates green; commit + tag phase-13)
   - files: src/jarvis/gestures.py (new), src/jarvis/hud.py (+/api/gestures, /api/gesture, /vendor/*), src/jarvis/hud_page.py (+gestures panel, camera indicator, vendored tracker loading, idle auto-off), src/jarvis/access.py (+"hud.gesture": assist), src/jarvis/config.py (+GesturesConfig), src/jarvis/settings.py (+3 keys), src/jarvis/cli.py (gestures status|vendor|enable|disable|calibrate), tests/test_smoke.py (+phase13_hand_gestures, counts 34→35), tests/evals/scenarios/gestures.json (new), tests/evals/baseline.json (regenerated), ATTRIBUTIONS.md (+MediaPipe), ROADMAP.md
   - gates: smoke 98/98 · eval 35/35 · compare no regressions · access verify OK
-- phase-14 Browser/app control engine — not started
+- phase-14 Browser/app control engine — **DONE** (gates green; commit + tag phase-14)
+  - files: src/jarvis/browser.py (new: classify_action + browser_confirm seam + BrowserSession/budget + StdlibReadBackend + PlaywrightBackend + 6 tools), src/jarvis/safety.py (+guarded_fetch_page: per-hop re-validated redirects), src/jarvis/tools.py (+PRO_TOOL_NAMES x4, +allow_browser flag), src/jarvis/access.py (+6 SCOPE_TIER keys: navigate/read=assist, click/type/scroll/screenshot=act), src/jarvis/config.py (+BrowserConfig), src/jarvis/settings.py (+4 keys), src/jarvis/cli.py (browser status|enable|disable + 2 registry call sites), src/jarvis/api.py/dashboard.py/serve.py (+allow_browser wiring), src/jarvis/system_prompt.py (+[BROWSER] policy), tests/test_smoke.py (+phase14_browser_engine, count 98→99), tests/evals/scenarios/browser.json (new, 5 scenarios), tests/evals/baseline.json (regenerated with project writer), README.md, ROADMAP.md
+  - gates: smoke 99/99 · eval 40/40 · compare vs pre-phase baseline no regressions · access verify OK
 - phase-15 Messaging/email assistant — not started
 - phase-16 Website builder — not started
 - phase-17 Reel/video assistant — not started
@@ -60,3 +62,4 @@ Toolchain: Python 3.12.10 (user scope, `%LOCALAPPDATA%\Programs\Python\Python312
 - Phase 11: audio-reactive orb (browser WebAudio) is client-side and opt-in; no automated test can hear it — verified by code review + the no-external-requests test only. Unverified on real hardware.
 - Phase 12: the microphone InputStream loop in `_wake_stream_command` (cli.py) and real Vosk/Whisper/SAPI behavior are hardware paths — the provider abstraction, wake loop, gates, captions, and latency budget are tested with scripted providers and a fake clock. Unverified on real hardware until the user runs `jarvis wake --stream` with a mic.
 - Phase 13: the browser hand tracker (vendored MediaPipe Hands) and camera pipeline are hardware paths — classification, action mapping, grants, rate limiting, and the kill switch are tested with synthetic landmark streams. Unverified on real hardware until the user runs `jarvis gestures vendor && jarvis gestures enable` with a camera.
+- Phase 14: the playwright backend (headless Chromium, route-guard interception, click/type/scroll/screenshot) is a hardware path — the guard chain, seam, gates, budgets, labeling, and the stdlib fetch backend's SSRF refusals are tested with a scripted backend + pre-socket refusals; the redirect re-validation loop (`safety.guarded_fetch_page`) is tested on refusal paths only, not against a live redirecting site. Unverified on real hardware until the user installs `pip install "jarvis-ai[browser]"` + `playwright install chromium` and drives a real page. The money/credential classifier is heuristic and advisory — the hard guarantee is the always-refusing seam.

@@ -18,7 +18,8 @@ import json
 import re
 import socket
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.error import HTTPError
+from urllib.parse import urljoin, urlparse
 from urllib.request import Request, build_opener
 from urllib.request import HTTPRedirectHandler
 
@@ -233,6 +234,55 @@ def guarded_fetch_json(url: str, allow_local: bool = False, timeout: float = 3.0
         if getattr(resp, "status", 200) != 200:
             raise ValueError(f"unexpected status {resp.status}")
         return json.loads(resp.read().decode("utf-8"))
+
+
+def guarded_fetch_page(
+    url: str, max_bytes: int = 2_000_000, max_hops: int = 4, timeout: float = 30.0
+) -> tuple[bytes | None, str, str]:
+    """Fetch a web page with the full SSRF rule applied, following up to
+    max_hops redirects - EVERY hop is re-validated (scheme, host, resolved
+    IPs) before it is touched, so a redirect chain can never walk into
+    private infrastructure. Hard byte cap per response.
+
+    Returns (data, final_url, "") on success or (None, url, reason) on any
+    refusal or failure. Phase 14's stdlib read backend routes through here.
+    """
+    current = url
+    for hop in range(max_hops + 1):
+        ok, reason = check_url(current, allow_local=False)
+        if not ok:
+            return None, current, f"URL rejected: {reason}"
+        host = urlparse(current).hostname
+        try:
+            infos = socket.getaddrinfo(host, None)
+        except OSError as exc:
+            return None, current, f"cannot resolve host {host!r}: {exc}"
+        for info in infos:
+            addr = ipaddress.ip_address(info[4][0])
+            if not _ip_allowed(addr, allow_local=False):
+                return None, current, f"host {host!r} resolves to a forbidden address ({addr})"
+        request = Request(current, headers={"User-Agent": "jarvis"})
+        try:
+            with build_opener(_NoRedirects).open(request, timeout=timeout) as resp:  # noqa: S310 - validated above
+                if getattr(resp, "status", 200) != 200:
+                    return None, current, f"unexpected status {resp.status}"
+                data = b""
+                total = 0
+                while chunk := resp.read(1 << 20):
+                    total += len(chunk)
+                    if total > max_bytes:
+                        return None, current, f"download exceeded the {max_bytes:,} byte cap"
+                    data += chunk
+                return data, current, ""
+        except HTTPError as exc:
+            location = exc.headers.get("Location") if exc.headers is not None else None
+            if exc.code in (301, 302, 303, 307, 308) and location and hop < max_hops:
+                current = urljoin(current, location.strip())
+                continue
+            return None, current, f"download failed: {exc}"
+        except OSError as exc:
+            return None, current, f"download failed: {exc}"
+    return None, current, f"too many redirects (>{max_hops})"
 
 
 def guarded_fetch_bytes(

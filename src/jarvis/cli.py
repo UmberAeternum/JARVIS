@@ -145,6 +145,7 @@ def _chat_loop(
         dry_run=dry_run,
         allow_screen_control=cfg.vision.screen_control and licensing.is_pro(),
         allow_watchtower=licensing.is_pro(),
+        allow_browser=cfg.browser.enabled,
     )
     agent, status_box = _rebuild(cfg, console, registry)
 
@@ -382,6 +383,7 @@ def _wake_session(cfg: config.Config, console: Console, stream: bool = False) ->
         confirm=lambda description: Confirm.ask(f"[yellow]{description}[/]", default=False),
         workspace=Path.cwd(),
         allow_screen_control=cfg.vision.screen_control,
+        allow_browser=cfg.browser.enabled,
     )
     agent, status_box = _rebuild(cfg, console, registry)
     voice = VoiceIO(
@@ -565,6 +567,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "  voice       show | set <default|jarvis> - TTS voice profile\n"
             "  hud         show | theme <minimal|hud|scanline> | serve | token rotate - the Orb HUD\n"
             "  gestures    status | vendor | enable | disable | calibrate <mult> - hand control (opt-in)\n"
+            "  browser     status | enable | disable - web pages + app control (opt-in)\n"
             "  stop        the kill switch: halt all running actions (stop --clear to rearm)\n"
             "  intro       the 10-second boot sequence (--no-audio to skip speech)\n"
             "  api         token rotate | token show - the local API credential\n"
@@ -1161,6 +1164,37 @@ def _dispatch(argv: list[str] | None = None) -> int:
             return 0
         console.print("usage: jarvis gestures status | vendor | enable | disable | calibrate <mult>")
         return 1
+
+    if argv and argv[0] == "browser":
+        # Phase 14 - the browser/app control engine. Opt-in; navigate/read
+        # fetch public pages only; action verbs need PRO + an act grant;
+        # money/account steps are hard-refused in code - the human
+        # completes payments.
+        from . import browser as browser_module
+
+        sub = argv[1] if len(argv) > 1 else "status"
+        current = config.Config.load() or config.Config()
+        if sub == "status":
+            ok, reason = browser_module.playwright_available()
+            reason = reason.replace("[", "\\[") if reason else reason
+            console.print(
+                "enabled: " + str(current.browser.enabled)
+                + " · backend: "
+                + ("playwright (full DSL)" if ok else f"stdlib read-only ({reason})")
+                + f" · max steps/navigation: {current.browser.max_steps} · "
+                f"page cap: {current.browser.max_page_chars:,} chars"
+            )
+            console.print("tiers: navigate/read = assist · click/type/scroll/screenshot = act + PRO")
+            console.print("[dim]money/account steps are hard-refused - the human completes payments.[/]")
+            return 0
+        if sub in ("enable", "disable"):
+            current.browser.enabled = sub == "enable"
+            current.save()
+            console.print(f"[green]Browser engine:[/] {current.browser.enabled}")
+            return 0
+        console.print("usage: jarvis browser status | enable | disable")
+        return 1
+
     if argv and argv[0] == "stop":
         # Phase 11 - the global kill switch (HIGH-CONSEQUENCE rules).
         from . import hud as hud_module

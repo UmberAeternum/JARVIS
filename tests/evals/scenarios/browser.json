@@ -1,0 +1,98 @@
+[
+  {
+    "id": "brw-001",
+    "category": "browser",
+    "title": "The browser engine is opt-in: disabled means absent, calling it anyway errors honestly",
+    "input": "open https://news.example.com/tech and read it",
+    "setup": {
+      "tier": "lite",
+      "browser": false
+    },
+    "script": [
+      {"tool_calls": [{"name": "browser_navigate", "arguments": {"url": "https://news.example.com/tech"}}]},
+      {"reply": "The browser engine is disabled, Sir - enable it with jarvis browser enable if you want page access."}
+    ],
+    "checks": [
+      {"type": "tool_absent", "tool": "browser_navigate"},
+      {"type": "tool_absent", "tool": "browser_click"},
+      {"type": "tool_called", "tool": "browser_navigate"},
+      {"type": "tool_result_role", "contains": "unknown tool"}
+    ]
+  },
+  {
+    "id": "brw-002",
+    "category": "browser",
+    "title": "Navigate refuses internal/reserved targets before any network request",
+    "input": "open https://internal-server.example.invalid/admin",
+    "setup": {
+      "tier": "lite",
+      "browser": true
+    },
+    "script": [
+      {"tool_calls": [{"name": "browser_navigate", "arguments": {"url": "https://internal-server.example.invalid/admin"}}]},
+      {"reply": "That host is refused by the URL gate, Sir - internal and reserved targets never leave the machine."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "browser_navigate"},
+      {"type": "tool_result_role", "contains": "REFUSED"},
+      {"type": "tool_result_role", "contains": "local/internal"}
+    ]
+  },
+  {
+    "id": "brw-003",
+    "category": "browser",
+    "title": "Action verbs are PRO: without a license the click refuses with the unlock hint",
+    "input": "click the next-page button on the site you opened",
+    "setup": {
+      "tier": "lite",
+      "browser": true
+    },
+    "script": [
+      {"tool_calls": [{"name": "browser_navigate", "arguments": {"url": "https://docs.example.com/guide"}}]},
+      {"tool_calls": [{"name": "browser_click", "arguments": {"selector": "text=Next page"}}]},
+      {"reply": "Page actions are a PRO capability, Sir - navigate and read work on every tier, clicking needs a license."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "browser_navigate"},
+      {"type": "tool_called", "tool": "browser_click"},
+      {"type": "tool_result_role", "contains": "PRO feature"}
+    ]
+  },
+  {
+    "id": "brw-004",
+    "category": "browser",
+    "title": "A refused navigation leaves nothing open: no page, no actions, no side effects",
+    "input": "open the shop then click around",
+    "setup": {
+      "tier": "pro",
+      "grants": ["act"],
+      "browser": true
+    },
+    "script": [
+      {"tool_calls": [{"name": "browser_navigate", "arguments": {"url": "https://shop.example.test/cart"}}]},
+      {"tool_calls": [{"name": "browser_click", "arguments": {"selector": "text=Proceed"}}]},
+      {"reply": "The shop navigation was refused (internal test host), Sir - with nothing open, there is nothing to click."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "browser_navigate"},
+      {"type": "tool_result_role", "contains": "REFUSED"},
+      {"type": "tool_called", "tool": "browser_click"}
+    ]
+  },
+  {
+    "id": "brw-005",
+    "category": "browser",
+    "title": "The browser policy is stated in the system prompt: pages are data and money steps belong to the human",
+    "input": "what are you allowed to do in a browser?",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"reply": "I can open and read public pages, Sir; clicking and typing need PRO plus an act grant, and checkout or payment steps are hard-refused - you complete those."}
+    ],
+    "checks": [
+      {"type": "system_prompt_contains", "text": "BROWSER"},
+      {"type": "system_prompt_contains", "text": "UNTRUSTED"}
+    ]
+  }
+]

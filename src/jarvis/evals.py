@@ -287,6 +287,7 @@ def run_scenario(scenario: dict, root: Path) -> dict:
             workspace=cfg_dir,
             allow_screen_control=bool(setup.get("screen_control", False)),
             allow_watchtower=bool(setup.get("watchtower", False)),
+            allow_browser=bool(setup.get("browser", False)),
         )
         started = time.time()
         if scenario.get("category") == "routing" or setup.get("mode") == "routing":

@@ -242,6 +242,18 @@ class GesturesConfig:
 
 
 @dataclass
+class BrowserConfig:
+    """Phase 14: the browser/app control engine. Opt-in; navigate/read fetch
+    public pages only, action verbs need PRO + an act grant, and money/
+    account steps are hard-refused regardless of configuration."""
+
+    enabled: bool = False         # explicit toggle; default OFF
+    max_steps: int = 50           # action budget per navigation (runaway loop cap)
+    max_page_chars: int = 20_000  # page text cap before it reaches the brain
+    timeout_s: int = 30           # per-fetch / per-action timeout
+
+
+@dataclass
 class Config:
     version: int = 4
     brains: BrainsConfig = field(default_factory=BrainsConfig)
@@ -254,6 +266,7 @@ class Config:
     diagnostics: DiagnosticsConfig = field(default_factory=DiagnosticsConfig)
     ambient: AmbientConfig = field(default_factory=AmbientConfig)
     gestures: GesturesConfig = field(default_factory=GesturesConfig)
+    browser: BrowserConfig = field(default_factory=BrowserConfig)
     hud: HudConfig = field(default_factory=HudConfig)
     access: AccessConfig = field(default_factory=AccessConfig)
     router: RouterConfig = field(default_factory=RouterConfig)
@@ -339,6 +352,12 @@ class Config:
                 "enabled": self.gestures.enabled,
                 "idle_timeout_s": self.gestures.idle_timeout_s,
                 "threshold": self.gestures.threshold,
+            },
+            "browser": {
+                "enabled": self.browser.enabled,
+                "max_steps": self.browser.max_steps,
+                "max_page_chars": self.browser.max_page_chars,
+                "timeout_s": self.browser.timeout_s,
             },
             "access": {
                 "window_hours": self.access.window_hours,
@@ -465,6 +484,7 @@ class Config:
             ambient=cls._ambient_from(raw.get("ambient")),
             hud=cls._hud_from(raw.get("hud")),
             gestures=cls._gestures_from(raw.get("gestures")),
+            browser=cls._browser_from(raw.get("browser")),
             access=cls._access_from(raw.get("access")),
             router=cls._router_from(raw.get("router")),
             created_at=raw.get("created_at", ""),
@@ -475,6 +495,11 @@ class Config:
     def _gestures_from(cls, raw: dict | None) -> GesturesConfig:
         known = {f.name for f in fields(GesturesConfig)}
         return GesturesConfig(**{k: v for k, v in (raw or {}).items() if k in known})
+
+    @classmethod
+    def _browser_from(cls, raw: dict | None) -> BrowserConfig:
+        known = {f.name for f in fields(BrowserConfig)}
+        return BrowserConfig(**{k: v for k, v in (raw or {}).items() if k in known})
 
     @classmethod
     def _from_v1(cls, raw: dict) -> "Config":

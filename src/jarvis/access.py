@@ -61,6 +61,12 @@ SCOPE_TIER = {
     "api.chat": "assist",
     "overlay.attach": "assist",
     "hud.gesture": "assist",  # phase 13: hand-gesture landmark feed
+    "browser.navigate": "assist",  # phase 14: open a (validated) page
+    "browser.read": "assist",  # phase 14: read the open page's text
+    "browser.click": "act",  # phase 14: act on a page (PRO in-handler)
+    "browser.type": "act",
+    "browser.scroll": "act",
+    "browser.screenshot": "act",
     "inject.install": "install",
 }
 

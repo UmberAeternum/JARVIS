@@ -43,6 +43,10 @@ PRO_TOOL_NAMES = frozenset(
         "screen_type",
         "screen_press",
         "screen_scroll",
+        "browser_click",
+        "browser_type",
+        "browser_scroll",
+        "browser_screenshot",
         "watch_set",
         "watch_list",
         "watch_remove",
@@ -292,6 +296,7 @@ def default_registry(
     allow_sentinel: bool = True,
     allow_watchtower: bool = True,
     allow_screen_control: bool = False,
+    allow_browser: bool = False,
 ) -> ToolRegistry:
     """Build the registry with every tool registered.
 
@@ -305,6 +310,9 @@ def default_registry(
     - screen control tools (allow_screen_control=False by default - the model's
       hands on the display; every action is confirm-gated; enable via the
       vision.screen_control config flag)
+    - browser tools (allow_browser=False by default - the phase-14 action
+      DSL: navigate/read for everyone, click/type/scroll/screenshot PRO
+      in-handler; enable via the browser.enabled config flag)
     """
     reg = ToolRegistry(confirm=confirm, workspace=workspace, dry_run=dry_run)
     reg.register(
@@ -411,5 +419,9 @@ def default_registry(
         from .screen_tools import register_screen_tools
 
         register_screen_tools(reg)
+    if allow_browser:
+        from .browser import register_browser_tools
+
+        register_browser_tools(reg)
     return reg
 

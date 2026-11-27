@@ -94,6 +94,7 @@ class ApiState:
             workspace=Path.cwd(),
             allow_screen_control=cfg.vision.screen_control and licensing.is_pro(),
             allow_watchtower=licensing.is_pro(),
+            allow_browser=cfg.browser.enabled,
         )
         self.agent = Agent(
             make_brain_chain(cfg),

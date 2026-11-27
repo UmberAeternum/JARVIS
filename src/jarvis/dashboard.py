@@ -57,6 +57,7 @@ class DashboardState:
             workspace=Path.cwd(),
             allow_screen_control=cfg.vision.screen_control and licensing.is_pro(),
             allow_watchtower=licensing.is_pro(),
+            allow_browser=cfg.browser.enabled,
         )
         from .agent import Agent
         from .brain import make_brain_chain

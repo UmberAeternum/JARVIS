@@ -55,6 +55,7 @@ class BridgeState:
         registry = default_registry(
             confirm=self.confirm,
             allow_screen_control=cfg.vision.screen_control,
+            allow_browser=cfg.browser.enabled,
         )
         self.registry = registry  # public surface: the agent's tool registry
         from . import hud as hud_module
