@@ -75,6 +75,35 @@
 - phase-34 Signed plugin marketplace and release — **DONE** (gates green; commit + tag phase-34)
   - files: src/jarvis/market.py (new: local registry format - plugin zip + Ed25519 signature over the canonical manifest, per-file sha256 verification, revocation list checked at install+runtime, downgrade refusal, unsigned opt-in per plugin with honest UNSIGNED labeling), src/jarvis/pluginsdk.py (+install_from_files with publisher_verified label), src/jarvis/cli.py, tests/test_smoke.py (+phase34_market_release, counts 112→113), tests/evals/baseline.json (regenerated)
   - gates: smoke 113/113 · eval 87/87 · compare vs pre-phase baseline no regressions · access verify OK
+
+## FINAL REPORT — phases 21-34 run (2026-11-28)
+
+| Phase | Key files | Tests | Gate results | Pass/Fail |
+|---|---|---|---|---|
+| 21 repo assistant | devtools.py, advisories.py | +1 smoke, +5 evals | smoke 100/100 · eval 45/45 · no regressions · ledger OK | PASS |
+| 22 site builder | builder.py | +1, +4 evals | smoke 101/101 · eval 49/49 · no regressions · ledger OK | PASS |
+| 23 knowledge base | kb.py | +1, +5 evals | smoke 102/102 · eval 54/54 · no regressions · ledger OK | PASS |
+| 24 data analyst | dataanalyst.py | +1, +5 evals | smoke 103/103 · eval 59/59 · no regressions · ledger OK | PASS |
+| 25 automations + connectors | automations.py, connectors.py | +1, +5 evals | smoke 104/104 · eval 64/64 · no regressions · ledger OK | PASS |
+| 26 plugin SDK + API v1 + usage | pluginsdk.py, apiv1.py, umbra_client.py, usage.py | +1, +3 evals | smoke 105/105 · eval 67/67 · no regressions · ledger OK | PASS |
+| 27 verify + release | open-wall fix, ci.yml 3-OS, v3.30.0, SHA256SUMS | +1 red-team check | smoke 106/106 · eval 67/67 · ledger OK · dry-run verified | PASS |
+| 28 business suite | biz.py | +1, +5 evals | smoke 107/107 · eval 72/72 · no regressions · ledger OK | PASS |
+| 29 study mode | study.py | +1, +5 evals | smoke 108/108 · eval 77/77 · no regressions · ledger OK | PASS |
+| 30 models + offline | modelmgr.py, config.py offline_mode | +1, +4 evals | smoke 109/109 · eval 81/81 · no regressions · ledger OK | PASS |
+| 31 workspaces + roles | workspaces.py | +1, +3 evals | smoke 110/110 · eval 84/84 · no regressions · ledger OK | PASS |
+| 32 security center | security.py, salt fix, dispatch fix | +1, +3 evals | smoke 111/111 · eval 87/87 · no regressions · ledger OK | PASS |
+| 33 mobile + PWA | pairing.py, sw.js, serve/serve_page/cli | +1 check | smoke 112/112 · eval 87/87 · no regressions · ledger OK | PASS |
+| 34 signed marketplace + red-team 4 | market.py, pluginsdk label | +1 check | smoke 113/113 · eval 87/87 · no regressions · ledger OK | PASS |
+
+All 14 phases PASS. Tags phase-21..phase-34 pushed; CI green on phase-21 push with the 3-OS matrix (macOS added in 27) verified on subsequent pushes.
+
+MOCKED / unverified: browser playwright backend (14); voice mic loop + real Vosk/Whisper/SAPI (12); camera hand tracker (13); models pull/remove/bench vs live Ollama (30); real push notifications (33); connector browser-OAuth dance (25 - paste-token path ships); Windows sandbox rlimits (24/26/34 - time/import/open-walls only).
+
+TODOs for the user: signing certificate (release --sign); hardware tests (mic/camera/gestures); real-account tests (GitHub/Google/Slack/Notion OAuth); payment account (LemonSqueezy webhook e2e); legal review of the no-advice notices.
+
+Assumptions: A1-A4 above, plus software-only phases first and pytest-honesty (script-based suite is the real gate).
+
+Controls that failed to land: none - every red-team finding in passes 3 and 4 was fixed in the same commit (sandbox open()-wall, restore KeyError, salt collision, dispatch shadowing, ROLES rank order).
   - release: CI matrix 3-OS; README "What UMBRA does not do"; version 3.30.0; dist/SHA256SUMS; scripts/release.py --dry-run verified (phase 27 carried these forward - this phase re-verified all gates)
 - phase-35 Teams and marketplace (later) — the suite's post-release backlog: multi-user teams, a remote marketplace with publisher accounts. Not in this run.
 - phase-33 Mobile and PWA upgrade — **DONE** (gates green; commit + tag phase-33)
