@@ -270,6 +270,7 @@ class Config:
     hud: HudConfig = field(default_factory=HudConfig)
     access: AccessConfig = field(default_factory=AccessConfig)
     router: RouterConfig = field(default_factory=RouterConfig)
+    offline_mode: bool = False  # phase 30: socket-level offline wall
     created_at: str = ""
     updated_at: str = ""
 
@@ -367,6 +368,7 @@ class Config:
                 "max_cost_per_request": self.router.max_cost_per_request,
                 "daily_budget": self.router.daily_budget,
             },
+            "offline_mode": self.offline_mode,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
@@ -487,6 +489,7 @@ class Config:
             browser=cls._browser_from(raw.get("browser")),
             access=cls._access_from(raw.get("access")),
             router=cls._router_from(raw.get("router")),
+            offline_mode=bool(raw.get("offline_mode", False)),
             created_at=raw.get("created_at", ""),
             updated_at=raw.get("updated_at", ""),
         )

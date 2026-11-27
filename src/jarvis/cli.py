@@ -576,6 +576,8 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "  connectors  status|connect|revoke - official-API integrations (minimum scopes)\n"
             "  biz         client|create|docs|export|send|task - invoices, quotes, clients, tasks\n"
             "  study       notes|flashcards|quiz|review|list|forget - flashcards with SM-2 scheduling\n"
+            "  models      list|pull|remove|bench|use - local model manager (Ollama/LM Studio)\n"
+            "  offline     on|off|status - the socket-level offline wall (loopback stays up)\n"
             "  stop        the kill switch: halt all running actions (stop --clear to rearm)\n"
             "  intro       the 10-second boot sequence (--no-audio to skip speech)\n"
             "  api         token rotate | token show | token issue --scopes health,tools,chat [--days N] - local API credentials\n"
@@ -1620,6 +1622,46 @@ def _dispatch(argv: list[str] | None = None) -> int:
         console.print("usage: jarvis study notes <deck> <file> | flashcards --note <id> | "
                       "quiz [deck] | review <deck> <grade 0-5> | list | forget <deck>")
         return 1
+
+    if argv and argv[0] == "models":
+        # Phase 30 - the local model manager. Downloads are explicit and
+        # confirmed; bench is MOCKED offline; use writes the brain config.
+        from . import modelmgr
+
+        sub = argv[1] if len(argv) > 1 else "list"
+        rest = argv[2:]
+        if sub == "list":
+            console.print(modelmgr.models_list())
+            return 0
+        if sub == "pull" and rest:
+            console.print(modelmgr.models_pull(rest[0]))
+            return 0
+        if sub == "remove" and rest:
+            console.print(modelmgr.models_remove(rest[0]))
+            return 0
+        if sub == "bench":
+            console.print(modelmgr.models_bench())
+            return 0
+        if sub == "use" and rest:
+            console.print(modelmgr.models_use(rest[0]))
+            return 0
+        console.print("usage: jarvis models list | pull <model> | remove <model> | bench | use <model>")
+        return 1
+
+    if argv and argv[0] == "offline":
+        # Phase 30 - the offline wall: sockets refused, cloud disabled and
+        # saying so; loopback (local brain, API, HUD) keeps working.
+        from . import modelmgr
+
+        sub = argv[1] if len(argv) > 1 else "status"
+        if sub == "on":
+            console.print(modelmgr.offline_on())
+            return 0
+        if sub == "off":
+            console.print(modelmgr.offline_off())
+            return 0
+        console.print(modelmgr.offline_status())
+        return 0
 
     if argv and argv[0] == "usage":
         # Phase 26 - the usage/cost dashboard data (route-log metadata only).

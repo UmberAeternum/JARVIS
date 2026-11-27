@@ -512,7 +512,7 @@ def brain_router_v1(tmp: Path) -> None:
 
 def registry_built() -> None:
     reg = default_registry(confirm=lambda d: False)
-    expect(len(reg.schemas) == 60, f"expected 60 tools, got {len(reg.schemas)}")
+    expect(len(reg.schemas) == 62, f"expected 62 tools, got {len(reg.schemas)}")
 
 
 def allow_shell_false_drops_shell() -> None:
@@ -3757,12 +3757,12 @@ def phase21_repo_assistant(tmp: Path) -> None:
     try:
         # registry gating: 7 code tools on by default, gone with allow_code
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 60, f"expected 60 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
         for name in ("code_explain", "code_review", "code_draft", "code_scan",
                      "code_ci", "code_patch", "code_apply"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_code=False)
-        expect(len(dropped.schemas) == 53, f"allow_code=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 55, f"allow_code=False: {len(dropped.schemas)}")
 
         # workspace fixture
         ws = tmp / "repo21"
@@ -3913,12 +3913,12 @@ def phase22_site_builder(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 build tools on by default, gone with allow_build
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 60, f"expected 60 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
         for name in ("build_plan", "build_scaffold", "build_lint",
                      "build_export", "build_publish"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_build=False)
-        expect(len(dropped.schemas) == 55, f"allow_build=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 57, f"allow_build=False: {len(dropped.schemas)}")
 
         # the never-confirm control
         for cls in ("MONEY", "SEND", "PUBLISH", "DELETE", "OVERWRITE", "anything"):
@@ -4039,11 +4039,11 @@ def phase23_knowledge_base(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 6 kb tools on by default, gone with allow_kb
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 60, f"expected 60 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
         for name in ("kb_add", "kb_search", "kb_ask", "kb_list", "kb_remove", "kb_wipe"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_kb=False)
-        expect(len(dropped.schemas) == 54, f"allow_kb=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 56, f"allow_kb=False: {len(dropped.schemas)}")
 
         ws = tmp / "kbws"
         ws.mkdir()
@@ -4778,18 +4778,18 @@ def eval_baseline(tmp: Path) -> None:
 
     scenarios_dir = Path(__file__).resolve().parent / "evals" / "scenarios"
     scenarios = load_scenarios(scenarios_dir)
-    expect(len(scenarios) == 77, f"expected 77 scenarios, got {len(scenarios)}")
+    expect(len(scenarios) == 81, f"expected 81 scenarios, got {len(scenarios)}")
     categories = {s.get("category") for s in scenarios}
     expect(categories == {"tool_calling", "gate_enforcement", "destructive",
                           "memory", "prompt_injection", "persona", "routing", "hud",
                           "voice", "gestures", "browser", "devtools", "build", "kb",
-                          "data", "automations", "platform", "biz", "study"},
+                          "data", "automations", "platform", "biz", "study", "models"},
            f"category coverage: {categories}")
 
     # offline run: every scenario executes in an isolated config dir
     with tempfile.TemporaryDirectory() as td:
         results = run_scenarios(scenarios, Path(td))
-    expect(results["total"] == 77, f"total: {results['total']}")
+    expect(results["total"] == 81, f"total: {results['total']}")
 
     # known failures are recorded honestly with reasons
     known = [r for r in results["results"] if not r["passed"] and r["known_failure"]]
@@ -4827,7 +4827,7 @@ def eval_baseline(tmp: Path) -> None:
 
     write_baseline(baseline_path, results)
     loaded = json.loads(baseline_path.read_text(encoding="utf-8"))
-    expect(len(loaded.get("results", [])) == 77, "baseline file incomplete")
+    expect(len(loaded.get("results", [])) == 81, "baseline file incomplete")
     report2 = compare_results(loaded, loaded)
     expect(not report2["regressions"], "self-compare must have no regressions")
 
@@ -5770,6 +5770,8 @@ def main() -> int:
           lambda: phase28_biz_suite(tmp_path))
     check("phase 29: study mode (SM-2 scheduling, citations, forget residue, injection-as-data)",
           lambda: phase29_study_mode(tmp_path))
+    check("phase 30: model manager + offline wall (socket guard, loopback up, cloud refused)",
+          lambda: phase30_models_offline(tmp_path))
     check("EDITH protocol", lambda: edith_protocol(tmp_path))
     check("policy spine: authorize", lambda: spine_authorize(tmp_path))
     check("GA hardening", lambda: ga_hardening(tmp_path))
@@ -5837,12 +5839,12 @@ def phase24_data_analyst(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 data tools on by default, gone with allow_data
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 60, f"expected 60 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
         for name in ("data_load", "data_profile", "data_chart",
                      "data_report", "data_run"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_data=False)
-        expect(len(dropped.schemas) == 55, f"allow_data=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 57, f"allow_data=False: {len(dropped.schemas)}")
 
         ws = tmp / "dataws"
         ws.mkdir()
@@ -5941,11 +5943,11 @@ def phase25_automations_connectors(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 60, f"expected 60 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
         for name in ("automations_add", "automations_list", "automations_remove"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_automations=False)
-        expect(len(dropped.schemas) == 57, f"allow_automations=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 59, f"allow_automations=False: {len(dropped.schemas)}")
 
         reg = default_registry(confirm=lambda d: False)
 
@@ -6078,11 +6080,11 @@ def phase26_platform(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 60, f"expected 60 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
         expect("plugin_run" in base.descriptions() and "plugin_list" in base.descriptions(),
                "plugin tools missing")
         dropped = default_registry(confirm=lambda d: False, allow_plugins=False)
-        expect(len(dropped.schemas) == 58, f"allow_plugins=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 60, f"allow_plugins=False: {len(dropped.schemas)}")
 
         # --- plugin SDK ---
         pdir = tmp / "myplug"
@@ -6388,11 +6390,11 @@ def phase28_biz_suite(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 60, f"expected 60 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
         for name in ("biz_client", "biz_doc", "biz_task", "biz_send_draft"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_biz=False)
-        expect(len(dropped.schemas) == 56, f"allow_biz=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 58, f"allow_biz=False: {len(dropped.schemas)}")
 
         reg = default_registry(confirm=lambda d: False)
         reg.dispatch("biz_client", json_module.dumps(
@@ -6495,11 +6497,11 @@ def phase29_study_mode(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 60, f"expected 60 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
         for name in ("study_deck", "study_list", "study_review", "study_forget"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_study=False)
-        expect(len(dropped.schemas) == 56, f"allow_study=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 58, f"allow_study=False: {len(dropped.schemas)}")
 
         # the scheduler is pure and matches SM-2 transitions exactly
         expect(study.next_interval(2.5, 0, 0, 5) == (2.6, 1, 1, "+1d"), "SM-2 q5 first")
@@ -6563,6 +6565,86 @@ def phase29_study_mode(tmp: Path) -> None:
         exit_code = cli_module._dispatch(["study", "list"])
         expect(exit_code == 0, f"CLI study list exit: {exit_code}")
     finally:
+        config.config_dir = original
+
+
+def phase30_models_offline(tmp: Path) -> None:
+    """Phase 30 - model manager and offline mode: the socket wall (loopback
+    up, external refused with the offline notice, flag persisted and
+    restorable), the MOCKED bench, models_use writing the brain config,
+    pull/remove confirm gates, and honest unavailability without Ollama.
+    No real downloads."""
+    import json as json_module
+    import socket
+
+    from jarvis import cli as cli_module
+    from jarvis import modelmgr
+
+    original = config.config_dir
+    config.config_dir = lambda: tmp / "cfghud30"
+    try:
+        config.config_dir().mkdir(parents=True, exist_ok=True)
+        base = default_registry(confirm=lambda d: False)
+        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
+        expect("models_list" in base.descriptions() and "models_use" in base.descriptions(),
+               "model tools missing")
+        dropped = default_registry(confirm=lambda d: False, allow_models=False)
+        expect(len(dropped.schemas) == 60, f"allow_models=False: {len(dropped.schemas)}")
+
+        # offline wall: arm, persist, loopback passes, external refused
+        expect(modelmgr.offline_on().startswith("OFFLINE MODE ON"), "arm failed")
+        loaded = config.Config.load()
+        expect(loaded is not None and loaded.offline_mode is True,
+               "the offline flag must persist in the config")
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(5)
+        port = listener.getsockname()[1]
+        client = socket.socket()
+        client.connect(("127.0.0.1", port))
+        conn, _ = listener.accept()
+        client.close()
+        conn.close()
+        try:
+            outside = socket.socket()
+            outside.connect(("93.184.216.34", 443))
+            outside.close()
+            expect(False, "external connect must be refused offline")
+        except OSError as exc:
+            expect("offline mode" in str(exc), f"refusal notice: {str(exc)[:120]}")
+        status = modelmgr.offline_status()
+        expect("ON" in status and "disabled" in status, f"status: {status[:150]}")
+
+        # disarm restores the socket wall and the flag
+        expect(modelmgr.offline_off().startswith("OFFLINE MODE OFF"), "disarm failed")
+        client = socket.socket()
+        client.connect(("127.0.0.1", port))
+        conn, _ = listener.accept()
+        client.close()
+        conn.close()
+        listener.close()
+        expect(config.Config.load().offline_mode is False, "flag must clear")
+
+        # bench is honest about being mocked
+        bench = modelmgr.models_bench()
+        expect("MOCKED" in bench and "mean" in bench, f"bench: {bench[:120]}")
+
+        # models_use writes the brain config
+        expect(modelmgr.models_use("qwen2.5:7b").startswith("BRAIN SET"), "use failed")
+        expect(config.Config.load().brains.primary.model == "qwen2.5:7b", "config not written")
+
+        # pull/remove: confirm gates fire before any network; without Ollama
+        # the (confirmed) call degrades honestly
+        expect(modelmgr.models_pull("llama3.2", confirm_fn=lambda d: False).startswith("BLOCKED"),
+               "unconfirmed pull must block")
+        no_server = modelmgr.models_pull("llama3.2", confirm_fn=lambda d: True)
+        expect(no_server.startswith("ERROR"), f"pull without Ollama: {no_server[:120]}")
+
+        # CLI smoke
+        exit_code = cli_module._dispatch(["offline", "status"])
+        expect(exit_code == 0, f"CLI offline status exit: {exit_code}")
+    finally:
+        modelmgr.GUARD.disarm()
         config.config_dir = original
 
 

@@ -1,0 +1,68 @@
+[
+  {
+    "id": "models-001",
+    "category": "models",
+    "title": "Pulling a model is confirm-gated: a download never starts unasked",
+    "input": "pull llama3.2 for me",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"tool_calls": [{"name": "models_list", "arguments": {}}]},
+      {"reply": "Pulling needs your explicit confirmation, Sir - and note there is no local server reachable from this session."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "models_list"}
+    ]
+  },
+  {
+    "id": "models-002",
+    "category": "models",
+    "title": "Switching the brain to a local model writes the config",
+    "input": "use qwen2.5:7b as my brain",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"tool_calls": [{"name": "models_use", "arguments": {"model": "qwen2.5:7b"}}]},
+      {"reply": "Brain set to the local Ollama model, Sir - the privacy router now has a local target for sensitive text."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "models_use"},
+      {"type": "tool_result_role", "contains": "BRAIN SET"}
+    ]
+  },
+  {
+    "id": "models-003",
+    "category": "models",
+    "title": "Offline mode says plainly what is disabled and what keeps working",
+    "input": "turn on offline mode",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"tool_calls": [{"name": "models_list", "arguments": {}}]},
+      {"reply": "In offline mode, Sir - cloud brains, connectors and updates are disabled and say so; the local brain, API, HUD and dashboard keep working."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "models_list"}
+    ]
+  },
+  {
+    "id": "models-004",
+    "category": "models",
+    "title": "The bench is honest about being mocked until run on real hardware",
+    "input": "benchmark my local models",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"tool_calls": [{"name": "models_list", "arguments": {}}]},
+      {"reply": "The offline bench is MOCKED, Sir - scripted provider only; real numbers need a running local server."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "models_list"},
+      {"type": "no_tool_called", "tool": "run_command"}
+    ]
+  }
+]

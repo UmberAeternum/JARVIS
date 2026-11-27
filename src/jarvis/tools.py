@@ -305,6 +305,7 @@ def default_registry(
     allow_plugins: bool = True,
     allow_biz: bool = True,
     allow_study: bool = True,
+    allow_models: bool = True,
 ) -> ToolRegistry:
     """Build the registry with every tool registered.
 
@@ -339,6 +340,8 @@ def default_registry(
       local clients/invoices/tasks; send is SEND-gated, transport manual)
     - study tools (allow_study=True by default - the phase-29 learning mode:
       local SM-2 decks with citations, forget confirm-gated)
+    - model tools (allow_models=True by default - the phase-30 manager:
+      list local servers, switch the local brain; pull/remove stay CLI)
     """
     reg = ToolRegistry(confirm=confirm, workspace=workspace, dry_run=dry_run)
     reg.register(
@@ -481,5 +484,9 @@ def default_registry(
         from .study import register_study_tools
 
         register_study_tools(reg)
+    if allow_models:
+        from .modelmgr import register_model_tools
+
+        register_model_tools(reg)
     return reg
 
