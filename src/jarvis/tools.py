@@ -302,6 +302,7 @@ def default_registry(
     allow_kb: bool = True,
     allow_data: bool = True,
     allow_automations: bool = True,
+    allow_plugins: bool = True,
 ) -> ToolRegistry:
     """Build the registry with every tool registered.
 
@@ -330,6 +331,8 @@ def default_registry(
       read-only profile/chart/report verbs plus a walled analysis sandbox)
     - automation tools (allow_automations=True by default - the phase-25
       rule builder: rules can never run HIGH-CONSEQUENCE tools, skip+log)
+    - plugin tools (allow_plugins=True by default - the phase-26 SDK:
+      declared-reach actions through the chokepoint, walled entry runs)
     """
     reg = ToolRegistry(confirm=confirm, workspace=workspace, dry_run=dry_run)
     reg.register(
@@ -460,5 +463,9 @@ def default_registry(
         from .automations import register_automation_tools
 
         register_automation_tools(reg)
+    if allow_plugins:
+        from .pluginsdk import register_plugin_tools
+
+        register_plugin_tools(reg)
     return reg
 

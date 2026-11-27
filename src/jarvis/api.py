@@ -169,10 +169,13 @@ def make_handler(state: ApiState) -> type:
             )
 
         def do_GET(self) -> None:  # noqa: N802 - stdlib naming
+            path = self.path.split("?")[0].rstrip("/") or "/"
+            if path.startswith("/v1/"):
+                self._v1_get(path)
+                return
             if not self._authorized():
                 self._json(403, {"error": "forbidden - missing or invalid API token"})
                 return
-            path = self.path.split("?")[0].rstrip("/") or "/"
             if path == "/health":
                 # read-only /health is the only endpoint that works without
                 # the EDITH full-access grant (Mark XXXI)
@@ -198,12 +201,63 @@ def make_handler(state: ApiState) -> type:
                 return
             self._json(404, {"error": "not found"})
 
+        def _v1_get(self, path: str) -> None:
+            """Phase 26 - versioned routes with scoped, expiring tokens."""
+            from . import apiv1
+
+            token = self._token()
+            if path == "/v1/health":
+                ok, reason = apiv1.check_token(token, "health")
+                if not ok:
+                    self._json(403, {"error": reason})
+                    return
+                from . import __version__
+
+                self._json(200, {"ok": True, "version": __version__,
+                                 "busy": state.turn_lock.locked()})
+                return
+            if path == "/v1/tools":
+                ok, reason = apiv1.check_token(token, "tools")
+                if not ok:
+                    self._json(403, {"error": reason})
+                    return
+                self._json(200, {"tools": state.registry.descriptions()})
+                return
+            self._json(404, {"error": "not found"})
+
         def do_POST(self) -> None:  # noqa: N802 - stdlib naming
-            # Drain the request body BEFORE any early 403: replying with the
-            # body unread desyncs HTTP/1.1 keep-alive (the next request on
-            # this connection would parse leftover body bytes).
+            path = self.path.split("?")[0].rstrip("/") or "/"
             length = int(self.headers.get("Content-Length", "0") or 0)
             raw = self.rfile.read(length) if length else b"{}"
+            if path == "/v1/chat":
+                from . import apiv1
+
+                ok, reason = apiv1.check_token(self._token(), "chat")
+                if not ok:
+                    self._json(403, {"error": reason})
+                    return
+                try:
+                    payload = json.loads(raw.decode("utf-8"))
+                except (ValueError, UnicodeDecodeError):
+                    self._json(400, {"error": "bad JSON"})
+                    return
+                text = str(payload.get("text", "")).strip()
+                if not text:
+                    self._json(400, {"error": "empty message"})
+                    return
+                try:
+                    reply = state.run_turn(text)
+                except RuntimeError as exc:
+                    if str(exc) == "busy":
+                        self._json(409, {"error": "a turn is already running"})
+                        return
+                    self._json(500, {"error": f"{type(exc).__name__}: {exc}"})
+                    return
+                self._json(200, {"reply": reply})
+                return
+            if not self._authorized():
+                self._json(403, {"error": "forbidden - missing or invalid API token"})
+                return
             if not self._authorized():
                 self._json(403, {"error": "forbidden - missing or invalid API token"})
                 return

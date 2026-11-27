@@ -576,7 +576,10 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "  connectors  status|connect|revoke - official-API integrations (minimum scopes)\n"
             "  stop        the kill switch: halt all running actions (stop --clear to rearm)\n"
             "  intro       the 10-second boot sequence (--no-audio to skip speech)\n"
-            "  api         token rotate | token show - the local API credential\n"
+            "  api         token rotate | token show | token issue --scopes health,tools,chat [--days N] - local API credentials\n"
+            "  plugin      list | install <folder|zip> | remove <name> | run <name> - the plugin SDK\n"
+            "  usage       [--days N] - the usage/cost dashboard data\n"
+            "  backup      create --out <file> [--passphrase p] | restore <file> - all UMBRA data\n"
             "  dashboard   the Mission Control: local web dashboard\n"
             "  setup       run the onboarding wizard (setup --yes for CI)\n"
             "  settings    show | set <key>=<value> | reset [--yes]\n"
@@ -909,7 +912,40 @@ def _dispatch(argv: list[str] | None = None) -> int:
 
             console.print(f"token: {mask_key(load_token())}\nfile: {token_path()}")
             return 0
-        console.print("usage: jarvis api token rotate | jarvis api token show")
+        if sub == "token" and arg2 == "issue":
+            # Phase 26 - scoped, expiring /v1 tokens; raw shown once, stored hashed
+            from . import apiv1
+
+            scopes_raw = ""
+            days = 7
+            name = ""
+            rest = argv[3:]
+            if "--scopes" in rest:
+                idx = rest.index("--scopes")
+                scopes_raw = rest[idx + 1] if idx + 1 < len(rest) else ""
+            if "--days" in rest:
+                idx = rest.index("--days")
+                try:
+                    days = int(rest[idx + 1])
+                except (IndexError, ValueError):
+                    console.print("[red]--days needs a number[/]")
+                    return 1
+            if "--name" in rest:
+                idx = rest.index("--name")
+                name = rest[idx + 1] if idx + 1 < len(rest) else ""
+            token, reason = apiv1.issue_token(
+                [s for s in scopes_raw.split(",") if s], days=days, name=name)
+            if token is None:
+                console.print(f"[red]{reason}[/]")
+                return 1
+            console.print("[green]Scoped token issued.[/] Shown once - store it in your client:")
+            console.print(token)
+            for entry in apiv1.list_tokens():
+                if entry["name"] == (name or "issued"):
+                    console.print(f"scopes: {', '.join(entry['scopes'])} · "
+                                  f"expires in {entry['expires_in_h']} h")
+            return 0
+        console.print("usage: jarvis api token rotate | token show | token issue --scopes ...")
         return 1
     if argv and argv[0] == "memory":
         from .memory import (
@@ -1001,8 +1037,31 @@ def _dispatch(argv: list[str] | None = None) -> int:
         from .plugins import scaffold_browser, scaffold_vscode
 
         rest = argv[1:]
-        if (rest[0] if rest else "") != "scaffold" or len(rest) < 3:
-            console.print("usage: jarvis plugin scaffold <vscode|browser> --out <dir>")
+        sub = rest[0] if rest else ""
+        if sub in ("list", "install", "remove", "run"):
+            # Phase 26 - the plugin SDK. Local-only install with a permission
+            # prompt; no silent auto-update; undeclared reach is impossible.
+            from . import pluginsdk
+
+            args = rest[1:]
+            if sub == "list":
+                console.print(pluginsdk.list_installed())
+                return 0
+            if sub == "install" and args:
+                console.print(pluginsdk.install(args[0]))
+                return 0
+            if sub == "remove" and args:
+                console.print(pluginsdk.uninstall(args[0]))
+                return 0
+            if sub == "run" and args:
+                console.print(pluginsdk.run_entry(
+                    args[0], registry=tools.default_registry(confirm=lambda d: False)))
+                return 0
+            console.print("usage: jarvis plugin list | install <folder|zip> | remove <name> | run <name>")
+            return 1
+        if sub != "scaffold" or len(rest) < 3:
+            console.print("usage: jarvis plugin scaffold <vscode|browser> --out <dir> | "
+                          "list | install <folder|zip> | remove <name> | run <name>")
             return 1
         kind = rest[1]
         out_dir: Path | None = None
@@ -1471,6 +1530,45 @@ def _dispatch(argv: list[str] | None = None) -> int:
             console.print(connectors.revoke(rest[0]))
             return 0
         console.print("usage: jarvis connectors status | connect <name> <token> | revoke <name>")
+        return 1
+
+    if argv and argv[0] == "usage":
+        # Phase 26 - the usage/cost dashboard data (route-log metadata only).
+        from . import usage as usage_module
+
+        days = 7
+        if "--days" in argv:
+            try:
+                days = int(argv[argv.index("--days") + 1])
+            except (IndexError, ValueError):
+                console.print("[red]--days needs a number[/]")
+                return 1
+        console.print(usage_module.usage_text(days))
+        return 0
+
+    if argv and argv[0] == "backup":
+        # Phase 26 - backup/restore of all UMBRA data (secrets excluded by
+        # default; encrypted option via passphrase).
+        from . import usage as usage_module
+
+        sub = argv[1] if len(argv) > 1 else ""
+        rest = argv[2:]
+
+        def _opt(flag: str) -> str | None:
+            return rest[rest.index(flag) + 1] if flag in rest and rest.index(flag) + 1 < len(rest) else None
+
+        if sub == "create" and "--out" in rest:
+            console.print(usage_module.create_backup(
+                Path(_opt("--out") or ""),
+                include_secrets="--include-secrets" in rest,
+                passphrase=_opt("--passphrase") or ""))
+            return 0
+        if sub == "restore" and rest:
+            console.print(usage_module.restore_backup(
+                Path(rest[0]), passphrase=_opt("--passphrase") or ""))
+            return 0
+        console.print("usage: jarvis backup create --out <file> [--passphrase p] "
+                      "[--include-secrets] | restore <file> [--passphrase p]")
         return 1
 
     if argv and argv[0] == "stop":

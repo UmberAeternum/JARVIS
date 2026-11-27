@@ -512,7 +512,7 @@ def brain_router_v1(tmp: Path) -> None:
 
 def registry_built() -> None:
     reg = default_registry(confirm=lambda d: False)
-    expect(len(reg.schemas) == 50, f"expected 50 tools, got {len(reg.schemas)}")
+    expect(len(reg.schemas) == 52, f"expected 52 tools, got {len(reg.schemas)}")
 
 
 def allow_shell_false_drops_shell() -> None:
@@ -3757,12 +3757,12 @@ def phase21_repo_assistant(tmp: Path) -> None:
     try:
         # registry gating: 7 code tools on by default, gone with allow_code
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 50, f"expected 50 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 52, f"expected 52 tools, got {len(base.schemas)}")
         for name in ("code_explain", "code_review", "code_draft", "code_scan",
                      "code_ci", "code_patch", "code_apply"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_code=False)
-        expect(len(dropped.schemas) == 43, f"allow_code=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 45, f"allow_code=False: {len(dropped.schemas)}")
 
         # workspace fixture
         ws = tmp / "repo21"
@@ -3913,12 +3913,12 @@ def phase22_site_builder(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 build tools on by default, gone with allow_build
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 50, f"expected 50 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 52, f"expected 52 tools, got {len(base.schemas)}")
         for name in ("build_plan", "build_scaffold", "build_lint",
                      "build_export", "build_publish"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_build=False)
-        expect(len(dropped.schemas) == 45, f"allow_build=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 47, f"allow_build=False: {len(dropped.schemas)}")
 
         # the never-confirm control
         for cls in ("MONEY", "SEND", "PUBLISH", "DELETE", "OVERWRITE", "anything"):
@@ -4039,11 +4039,11 @@ def phase23_knowledge_base(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 6 kb tools on by default, gone with allow_kb
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 50, f"expected 50 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 52, f"expected 52 tools, got {len(base.schemas)}")
         for name in ("kb_add", "kb_search", "kb_ask", "kb_list", "kb_remove", "kb_wipe"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_kb=False)
-        expect(len(dropped.schemas) == 44, f"allow_kb=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 46, f"allow_kb=False: {len(dropped.schemas)}")
 
         ws = tmp / "kbws"
         ws.mkdir()
@@ -4778,18 +4778,18 @@ def eval_baseline(tmp: Path) -> None:
 
     scenarios_dir = Path(__file__).resolve().parent / "evals" / "scenarios"
     scenarios = load_scenarios(scenarios_dir)
-    expect(len(scenarios) == 64, f"expected 64 scenarios, got {len(scenarios)}")
+    expect(len(scenarios) == 67, f"expected 67 scenarios, got {len(scenarios)}")
     categories = {s.get("category") for s in scenarios}
     expect(categories == {"tool_calling", "gate_enforcement", "destructive",
                           "memory", "prompt_injection", "persona", "routing", "hud",
                           "voice", "gestures", "browser", "devtools", "build", "kb",
-                          "data", "automations"},
+                          "data", "automations", "platform"},
            f"category coverage: {categories}")
 
     # offline run: every scenario executes in an isolated config dir
     with tempfile.TemporaryDirectory() as td:
         results = run_scenarios(scenarios, Path(td))
-    expect(results["total"] == 64, f"total: {results['total']}")
+    expect(results["total"] == 67, f"total: {results['total']}")
 
     # known failures are recorded honestly with reasons
     known = [r for r in results["results"] if not r["passed"] and r["known_failure"]]
@@ -4827,7 +4827,7 @@ def eval_baseline(tmp: Path) -> None:
 
     write_baseline(baseline_path, results)
     loaded = json.loads(baseline_path.read_text(encoding="utf-8"))
-    expect(len(loaded.get("results", [])) == 64, "baseline file incomplete")
+    expect(len(loaded.get("results", [])) == 67, "baseline file incomplete")
     report2 = compare_results(loaded, loaded)
     expect(not report2["regressions"], "self-compare must have no regressions")
 
@@ -5762,6 +5762,8 @@ def main() -> int:
           lambda: phase24_data_analyst(tmp_path))
     check("phase 25: automations + connectors (HMAC webhooks, HIGH-CONSEQUENCE skip, caps, token masking)",
           lambda: phase25_automations_connectors(tmp_path))
+    check("phase 26: plugin SDK + API v1 + usage/backup (declared reach, scoped tokens, encrypted restore)",
+          lambda: phase26_platform(tmp_path))
     check("EDITH protocol", lambda: edith_protocol(tmp_path))
     check("policy spine: authorize", lambda: spine_authorize(tmp_path))
     check("GA hardening", lambda: ga_hardening(tmp_path))
@@ -5829,12 +5831,12 @@ def phase24_data_analyst(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 data tools on by default, gone with allow_data
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 50, f"expected 50 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 52, f"expected 52 tools, got {len(base.schemas)}")
         for name in ("data_load", "data_profile", "data_chart",
                      "data_report", "data_run"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_data=False)
-        expect(len(dropped.schemas) == 45, f"allow_data=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 47, f"allow_data=False: {len(dropped.schemas)}")
 
         ws = tmp / "dataws"
         ws.mkdir()
@@ -5933,11 +5935,11 @@ def phase25_automations_connectors(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 50, f"expected 50 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 52, f"expected 52 tools, got {len(base.schemas)}")
         for name in ("automations_add", "automations_list", "automations_remove"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_automations=False)
-        expect(len(dropped.schemas) == 47, f"allow_automations=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 49, f"allow_automations=False: {len(dropped.schemas)}")
 
         reg = default_registry(confirm=lambda d: False)
 
@@ -6047,6 +6049,156 @@ def phase25_automations_connectors(tmp: Path) -> None:
         expect(exit_code == 0, f"CLI connectors status exit: {exit_code}")
     finally:
         hud_module.clear_stop()
+        config.config_dir = original
+
+
+def phase26_platform(tmp: Path) -> None:
+    """Phase 26 - plugin SDK (manifest-declared reach, zip-slip guard, walled
+    entry runs, undeclared/HIGH-CONSEQUENCE refusal, uninstall residue), the
+    /v1 API (scoped expiring hashed tokens), usage aggregation, and
+    backup/restore (secrets excluded, encrypted round-trip). No network."""
+    import hashlib
+    import json as json_module
+    import zipfile as zipfile_module
+
+    from jarvis import access as access_module
+    from jarvis import apiv1
+    from jarvis import cli as cli_module
+    from jarvis import pluginsdk
+    from jarvis import usage as usage_module
+
+    original = config.config_dir
+    config.config_dir = lambda: tmp / "cfghud26"
+    try:
+        config.config_dir().mkdir(parents=True, exist_ok=True)
+        base = default_registry(confirm=lambda d: False)
+        expect(len(base.schemas) == 52, f"expected 52 tools, got {len(base.schemas)}")
+        expect("plugin_run" in base.descriptions() and "plugin_list" in base.descriptions(),
+               "plugin tools missing")
+        dropped = default_registry(confirm=lambda d: False, allow_plugins=False)
+        expect(len(dropped.schemas) == 50, f"allow_plugins=False: {len(dropped.schemas)}")
+
+        # --- plugin SDK ---
+        pdir = tmp / "myplug"
+        (pdir / "sub").mkdir(parents=True)
+        manifest = {"name": "note-plugin", "version": "1.0.0",
+                    "permissions": {"tools": ["memory_save"], "domains": [],
+                                    "file_scopes": []},
+                    "entry": "main.py",
+                    "actions": [{"tool": "memory_save", "args": {"note": "from plugin"}}]}
+        (pdir / "manifest.json").write_text(json_module.dumps(manifest), encoding="utf-8")
+        (pdir / "main.py").write_text("print('hello from plugin')\n", encoding="utf-8")
+        (pdir / "sub" / "x.txt").write_text("data", encoding="utf-8")
+        installed = pluginsdk.install(str(pdir), confirm_fn=lambda d: "note-plugin" in d)
+        expect(installed.startswith("INSTALLED"), f"install: {installed[:120]}")
+        expect("note-plugin" in pluginsdk.list_installed(), "plugin missing from list")
+
+        bad = dict(manifest)
+        bad["actions"] = [{"tool": "write_file", "args": {}}]
+        (pdir / "manifest.json").write_text(json_module.dumps(bad), encoding="utf-8")
+        refused = pluginsdk.install(str(pdir), confirm_fn=lambda d: True)
+        expect("REFUSED" in refused and "undeclared" in refused,
+               f"undeclared action must be refused: {refused[:120]}")
+
+        ok, why = access_module.grant_tiers(["assist"], access_module.CONFIRMATION_PHRASE)
+        expect(ok, f"assist grant: {why}")
+        reg = default_registry(confirm=lambda d: False)
+        expect(reg.dispatch("plugin_run",
+                            json_module.dumps({"name": "note-plugin", "action_index": 0})
+                            ).startswith("PLUGIN ACTION"), "declared action must run")
+
+        mpath = config.config_dir() / "plugins" / "note-plugin" / "manifest.json"
+        m = json_module.loads(mpath.read_text(encoding="utf-8"))
+        m["actions"].append({"tool": "kb_wipe", "args": {}})
+        mpath.write_text(json_module.dumps(m), encoding="utf-8")
+        out = reg.dispatch("plugin_run",
+                           json_module.dumps({"name": "note-plugin", "action_index": 1}))
+        expect("undeclared" in out, f"undeclared tool must refuse: {out[:120]}")
+        m["permissions"]["tools"].append("kb_wipe")
+        mpath.write_text(json_module.dumps(m), encoding="utf-8")
+        out = reg.dispatch("plugin_run",
+                           json_module.dumps({"name": "note-plugin", "action_index": 1}))
+        expect("HIGH-CONSEQUENCE" in out, f"HC tool must refuse for plugins: {out[:120]}")
+
+        entry_out = pluginsdk.run_entry("note-plugin")
+        expect("hello from plugin" in entry_out and "exit 0" in entry_out,
+               f"entry run: {entry_out[:150]}")
+        (pdir / "manifest.json").write_text(json_module.dumps(manifest), encoding="utf-8")
+        (pdir / "main.py").write_text("import os\nprint(os.getcwd())\n", encoding="utf-8")
+        expect(pluginsdk.install(str(pdir), confirm_fn=lambda d: True).startswith("INSTALLED"),
+               "reinstall failed")
+        os_out = pluginsdk.run_entry("note-plugin")
+        expect("not allowed" in os_out, f"sandbox must block os: {os_out[:200]}")
+
+        expect(pluginsdk.uninstall("note-plugin", confirm_fn=lambda d: True).startswith("REMOVED"),
+               "uninstall failed")
+        expect(not (config.config_dir() / "plugins" / "note-plugin").exists(),
+               "uninstall left residue")
+
+        slip = tmp / "slip.zip"
+        with zipfile_module.ZipFile(slip, "w") as zf:
+            zf.writestr("../evil.py", "x")
+            zf.writestr("manifest.json", json_module.dumps(manifest))
+        expect("zip-slip" in pluginsdk.install(str(slip), confirm_fn=lambda d: True),
+               "zip-slip archive must be refused")
+
+        # --- /v1 API: scoped expiring hashed tokens ---
+        token, reason = apiv1.issue_token(["chat"], days=1, name="ci")
+        expect(token is not None and token.startswith("umbra_"), f"issue: {reason}")
+        ok_chat, _ = apiv1.check_token(token, "chat")
+        ok_tools, reason = apiv1.check_token(token, "tools")
+        expect(ok_chat and not ok_tools and "scope" in reason,
+               f"scope enforcement: {ok_chat} {ok_tools} {reason}")
+        store_text = (config.config_dir() / "api-v1-tokens.json").read_text(encoding="utf-8")
+        expect(token not in store_text
+               and hashlib.sha256(token.encode()).hexdigest()[:16] in store_text,
+               "raw token must never be stored")
+        expect(apiv1.revoke_token("ci").startswith("REVOKED"), "revoke failed")
+        expect(not apiv1.check_token(token, "chat")[0], "revoked token must fail")
+
+        # --- usage aggregation ---
+        log = config.config_dir() / "route-log.jsonl"
+        log.write_text(
+            json_module.dumps({"model": "qwen2.5:7b", "locality": "local",
+                               "reason": "privacy", "ts": "2026-11-28T10:00:00Z",
+                               "cost": 0}) + "\n"
+            + json_module.dumps({"model": "gpt", "locality": "cloud",
+                                 "reason": "strength", "ts": "2026-11-28T11:00:00Z",
+                                 "cost": 0.012}),
+            encoding="utf-8")
+        data = usage_module.usage_summary(7)
+        expect(data["local_calls"] == 1 and data["cloud_calls"] == 1
+               and abs(data["spent_estimate"] - 0.012) < 1e-9,
+               f"usage aggregate: {data}")
+
+        # --- backup/restore: secrets excluded, encrypted round-trip ---
+        (config.config_dir() / "memory.db").write_bytes(b"sqlite-data-here")
+        made = usage_module.create_backup(tmp / "backup.zip", include_secrets=False)
+        expect(made.startswith("BACKUP:") and "excluded" in made, f"backup: {made[:120]}")
+        with zipfile_module.ZipFile(tmp / "backup.zip") as zf:
+            names = zf.namelist()
+            expect("memory.db" in names and "UMBRA-BACKUP-META" in names,
+                   f"backup contents: {names[:6]}")
+        enc = usage_module.create_backup(tmp / "enc.zip", passphrase="hunter2")
+        expect("encrypted" in enc, f"encrypted backup: {enc[:100]}")
+        expect("wrong passphrase" in usage_module.restore_backup(
+            tmp / "enc.zip", passphrase="wrong", confirm=True),
+            "a wrong passphrase must fail closed")
+        expect(usage_module.restore_backup(
+            tmp / "enc.zip", passphrase="hunter2").startswith("BLOCKED"),
+            "restore without confirmation must block")
+        restored = usage_module.restore_backup(
+            tmp / "enc.zip", passphrase="hunter2", confirm=True)
+        expect(restored.startswith("RESTORED"), f"restore: {restored[:120]}")
+        expect((config.config_dir() / "memory.db").read_bytes() == b"sqlite-data-here",
+               "restore must round-trip the data")
+
+        # CLI smoke
+        exit_code = cli_module._dispatch(["usage"])
+        expect(exit_code == 0, f"CLI usage exit: {exit_code}")
+        exit_code = cli_module._dispatch(["plugin", "list"])
+        expect(exit_code == 0, f"CLI plugin list exit: {exit_code}")
+    finally:
         config.config_dir = original
 
 
