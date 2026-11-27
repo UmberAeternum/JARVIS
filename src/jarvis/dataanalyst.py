@@ -433,6 +433,29 @@ _socket_mod.socket = _NoSockets
 _socket_mod.create_connection = lambda *a, **k: (_ for _ in ()).throw(_Blocked("network disabled"))
 _socket_mod.socketpair = lambda *a, **k: (_ for _ in ()).throw(_Blocked("network disabled"))
 
+# Filesystem wall: open() may only touch files INSIDE the sandbox working
+# directory, by RELATIVE path. Absolute paths, drive letters, traversal
+# (..) and symlinks are refused - an analysis snippet or plugin entry can
+# read its own data copy, never the user's home, keys or tokens.
+import os as _os_mod  # boot-time only: the import guard is not armed yet
+
+_REAL_OPEN = builtins.open
+_CWD = _os_mod.getcwd()
+
+def _guarded_open(file, mode="r", *args, **kwargs):
+    text = str(file)
+    absolute = _os_mod.path.isabs(text)
+    normalized = _os_mod.path.normpath(text).replace("\\", "/")
+    parts = [p for p in normalized.split("/")]
+    traverses = ".." in parts
+    symlinked = (not absolute) and _os_mod.path.islink(_os_mod.path.join(_CWD, text))
+    if absolute or traverses or symlinked:
+        raise _Blocked(f"path {text!r} is outside the sandbox working directory "
+                       f"(relative paths only, no traversal, no symlinks)")
+    return _REAL_OPEN(file, mode, *args, **kwargs)
+
+builtins.open = _guarded_open
+
 _real_import = builtins.__import__
 
 def _guarded(name, globals=None, locals=None, fromlist=(), level=0):

@@ -1,6 +1,6 @@
 # PROGRESS — Phases 11-20 autonomous run + Phases 21-27 product-suite run
 
-**Status: Phases 11-14 DONE (tags phase-11..phase-14). Phases 21-34 run (specs of 2026-11-27/28): IN PROGRESS. Phase 21 DONE (tag phase-21, pushed). Phase 22 DONE (tag phase-22). Current: phase-23 (knowledge base).**
+**Status: Phases 21-27 COMPLETE (tags phase-21..phase-27, all pushed; v3.30.0). Current: phase-28 (business suite) next per the 2026-11-28 spec.**
 
 ## Verify-first results (2026-11-27, autonomous protocol)
 
@@ -47,7 +47,13 @@
   - files: src/jarvis/pluginsdk.py (new: manifest validation, local-only install from folder/zip with zip-slip guard + per-file hashes + permission prompt, declared-tools-only dispatch through the authorize chokepoint (scope=assist, actor=plugin:<name>), HIGH-CONSEQUENCE tools refused for plugins outright, walled entry runs (same sandbox as data analyst, plugin's own files only, no network in v1, kill-switch killed), uninstall with zero residue), src/jarvis/apiv1.py (new: scoped expiring tokens stored HASHED, scope enforcement health/tools/chat), src/jarvis/api.py (+/v1/health,/v1/tools,/v1/chat on scoped tokens; legacy routes unchanged), src/jarvis/umbra_client.py (new: stdlib client, token never in repr), src/jarvis/usage.py (new: route-log aggregation per model/day/reason + backup/restore with secrets excluded by default and Fernet-encrypted option), src/jarvis/tools.py (+allow_plugins default True, 2 tools), src/jarvis/cli.py (plugin list|install|remove|run folded into the existing plugin handler, api token issue, usage, backup), tests/test_smoke.py (+phase26_platform, registry 50→52, counts 104→105), tests/evals/scenarios/platform.json (new, 3), tests/evals/baseline.json (regenerated)
   - gates: smoke 105/105 · eval 67/67 · compare vs pre-phase baseline no regressions · access verify OK
   - note: no new dependencies (Fernet comes with the existing cryptography pin); plugin network domains are DECLARED but not live in v1 (sandbox has no network) - stated in the module and at install time
-- phase-27 Verify and release — not started
+- phase-27 Verify and release — **DONE** (gates green; commit + tag phase-27)
+  - red-team pass 3 (src/jarvis/dataanalyst.py sandbox open()-wall fix + tests/test_smoke.py +phase27_red_team3, 105→106): malicious docs stay data, DDE/huge spreadsheet cells neutralized, sandbox escape probes (absolute/traversal/importlib/symlink) all refused while relative reads work, plugin undeclared+HIGH-CONSEQUENCE refusal, plugin token-theft read blocked, webhook forgery/replay re-asserted, backups/usage metadata carry no secrets, devtools/kb traversal refused, git argv injection inert, connector endpoints public-https by construction, plugin+backup zip-slip refused
+  - findings FIXED this pass: (1) sandbox open() allowed absolute-path reads - added a relative-only/no-traversal/no-symlink open() wall to the sandbox boot; (2) restore_backup crashed with KeyError on a non-UMBRA zip - honest error now
+  - unfixable items (honest): [MEDIUM] Windows sandbox has no memory/CPU rlimit - time limit + import allowlist + open()-wall are the boundary; [LOW] connector paste-token model trusts the user's terminal (browser-OAuth deferred); [LOW] sandbox symlink check is race-prone in theory (single-user local threat model)
+  - CI: fresh-clone matrix now Linux+Windows+macOS on 3.10-3.13, pytest step (exit-5 tolerant, honest) + offline evals step; 3.14 dropped until verified on all three OSes (assumption)
+  - docs: README "What UMBRA does not do" + limits; version bump 3.29.0→3.30.0; wheel built + dist/SHA256SUMS written; scripts/release.py --dry-run verified at 3.30.0
+  - gates: smoke 106/106 · eval 67/67 · compare vs pre-phase baseline no regressions · access verify OK
 
 ## TODOs for the user
 

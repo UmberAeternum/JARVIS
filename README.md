@@ -11,6 +11,18 @@ It works with a **cloud brain** (Z.AI GLM, OpenAI, Google Gemini, or any OpenAI-
 
 > **No holograms.** UMBRA is software — windows, panels, voices and code. Nothing here projects into physical space, and nothing here claims to.
 
+## What UMBRA does not do
+
+Honest limits, stated once and kept true:
+
+- **No spending, sending, publishing or deleting under automation.** Automations and plugins can never perform a HIGH-CONSEQUENCE action (money, send, publish, delete/overwrite, account) — those are skipped and logged; a human performs them, confirmed, with the exact target and content shown.
+- **No cloud deploy.** The site builder publishes to a local target only; cloud shipping arrives with connectors, behind a confirmation.
+- **No silent anything.** No silent auto-updates, no silent installs, no silent token storage, no telemetry. The route log holds metadata (model, cost, reason) — never your prompts.
+- **No tax, legal, medical or financial advice.** Health is a screening heuristic against your own baseline; the data analyst describes your file descriptively.
+- **No guessing from your files.** The knowledge base answers only from cited material and says "not found in your files" otherwise.
+- **No cloud anything by default.** Sensitive text routes to local models; cloud opt-in is explicit; offline mode (arriving) will be a socket-level wall, not a setting.
+- **No unverifiable claims.** Speed numbers are measured with a fake clock in tests; hardware paths (mic, camera, real accounts) are labeled MOCKED until you run them.
+
 ## Two editions
 
 | | **LITE** — free | **PRO** — license key |

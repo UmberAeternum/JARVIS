@@ -193,7 +193,10 @@ def restore_backup(archive_path: Path, passphrase: str = "",
     restored = 0
     try:
         with zipfile.ZipFile(io.BytesIO(payload)) as zf:
-            meta = json.loads(zf.read("UMBRA-BACKUP-META").decode("utf-8"))
+            try:
+                meta = json.loads(zf.read("UMBRA-BACKUP-META").decode("utf-8"))
+            except KeyError:
+                return "ERROR: not a UMBRA backup archive (no metadata) - nothing restored."
             for name in zf.namelist():
                 if name == "UMBRA-BACKUP-META":
                     continue

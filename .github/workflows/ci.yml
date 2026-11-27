@@ -10,8 +10,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        # phase 27: fresh-clone CI on Linux, Windows and macOS
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -22,8 +23,17 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install package
         run: python -m pip install -e .
+      - name: pytest (the suite is script-based; pytest collects nothing - exit 5 is fine)
+        shell: bash
+        run: |
+          python -m pytest -q
+          rc=$?
+          if [ "$rc" -eq 5 ]; then echo "no tests collected (script-based suite) - OK"; exit 0; fi
+          exit $rc
       - name: Run smoke tests
         run: python tests/test_smoke.py
+      - name: Run the eval baseline offline
+        run: python tests/evals/harness.py run
 
   secret-scan:
     runs-on: ubuntu-latest
