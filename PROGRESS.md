@@ -1,6 +1,6 @@
-# PROGRESS — Phases 11–20 autonomous run
+# PROGRESS — Phases 11–20 autonomous run + product suite
 
-**Status: Phase 11 DONE (tag phase-11, pushed). Phase 12 DONE (tag phase-12, pushed). Phase 13 DONE (tag phase-13). Phase 14 DONE (tag phase-14). Current: phase-15 next.**
+**Status: Phases 11-14 DONE (tags phase-11..phase-14). Product suite run added to ROADMAP 2026-11-27 (phases 21-31, execution priority 21 → 16 → 22 → 23 → ...). Current: phase-21 (repo assistant) next.**
 
 ## Verify-first results (2026-11-10, final)
 

@@ -98,3 +98,38 @@ Continues from v3.29.0. Gates per phase: smoke suite, `jarvis eval compare`
 | 20. Verify and release | red-team pass 2, fresh-clone CI, docs, release dry-run | open |
 - Red-team pass per phase: try to bypass the new controls via config, env
   var, API, and restart. Any success is a bug fixed in the same phase.
+
+## Product suite run (spec of 2026-11-27, user)
+
+A product-suite expansion on top of phases 11-20. Rules carried over unchanged:
+confirmation for spending, sending, publishing, deleting; new work appends as
+21+ (never renumbers); every phase keeps the standard gates (smoke, eval
+compare no-regression, access verify, commit + tag). Software-only phases run
+first — the hardware backlog (mic/camera/gestures/phone) stays open until the
+user runs those paths.
+
+**Existing phases keep their numbers and specs; the suite composes with what
+already ships** (plugins.py + plugin scaffold = Plugin SDK seed; api.py = public
+API seed; brain budget = usage/cost seed; export/import = backup seed; CI
+gitleaks + safety.DENYLIST + redaction = scanner seed; evals harness = CI-helper
+seed).
+
+| Phase | Module | Safety posture | Status |
+|---|---|---|---|
+| 21. Repo assistant | explain code, find bugs (static heuristics), suggest tests, draft commit messages; git ops argument-list only | read-only default; `repo_commit` confirm-gated; push is SEND-class — draft-only, never automatic | open |
+| 22. Chat with your files | local RAG over PDFs/notes/docs, semantic search | local-first, nothing leaves the machine by default; cloud embeddings twice-opt-in like voice | open |
+| 23. Data analyst | CSV/Excel load, charts, summaries, report | non-destructive (reads data, writes new output files only) | open |
+| 24. Docs generator | README + API docs from code | writes only docs/ paths, confirm-gated outside | open |
+| 25. Dependency + secret scanner | risky packages, leaked keys, user-facing surface over the CI gitleaks + DENYLIST seeds | read-only report | open |
+| 26. CI helper | read failed CI logs, propose fixes | read-only analysis; applying fixes goes through 21's confirm-gated commit | open |
+| 27. Automation + connectors | rule builder ("when X, do Y" with visible permissions), official-API connectors (GitHub/Google/Slack/Notion), webhooks, schedule runner | every connector declares scopes; every rule visible + revocable; SEND/PUBLISH classes confirm-gated | open |
+| 28. Plugin SDK | permission-declaring skills on the plugins.py seed | a plugin's declared permissions gate its reach through authorize(); undeclared reach impossible | open |
+| 29. Public API + client libraries | versioned API + client libs on the api.py seed | tier-mapped as today; versioned, documented | open |
+| 30. Usage/cost dashboard + backups | cost/usage surface + scheduled local backups + export | read-only dashboards; backups stay local unless the user configures a destination | open |
+| 31. Teams | workspaces and roles | later — after users exist | open |
+| 20. Verify and release | red-team pass 2, fresh-clone CI, release dry-run | stays the release gate — always last | open |
+
+**Execution priority of record (user, 2026-11-27):** 21 → 16 (site builder) →
+22 → 23 (suite group 1) → 24/27 (automations + connectors) → 28 (plugin SDK) →
+15, 17, 18, 19, 25, 26, 29, 30 → 31 → 20 last. Exact order inside a group may
+shift with user direction; the gates do not.
