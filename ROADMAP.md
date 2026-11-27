@@ -99,37 +99,32 @@ Continues from v3.29.0. Gates per phase: smoke suite, `jarvis eval compare`
 - Red-team pass per phase: try to bypass the new controls via config, env
   var, API, and restart. Any success is a bug fixed in the same phase.
 
-## Product suite run (spec of 2026-11-27, user)
+## Phases 21-27 run (spec of 2026-11-27, user — supersedes the earlier suite sketch)
 
-A product-suite expansion on top of phases 11-20. Rules carried over unchanged:
-confirmation for spending, sending, publishing, deleting; new work appends as
-21+ (never renumbers); every phase keeps the standard gates (smoke, eval
-compare no-regression, access verify, commit + tag). Software-only phases run
-first — the hardware backlog (mic/camera/gestures/phone) stays open until the
-user runs those paths.
+Autonomous run protocol: phases in order, no questions; verify-first battery;
+gates per phase (pytest, eval compare no-regression, access verify, CI);
+commit + tag phase-N; PROGRESS.md updated after every commit. HIGH-CONSEQUENCE
+rules unchanged: MONEY/SEND/PUBLISH/DELETE-OVERWRITE/ACCOUNT always need a
+per-action confirmation with exact target and content, even under full access
+and inside automations; the kill switch halts everything including plugins and
+automations.
 
-**Existing phases keep their numbers and specs; the suite composes with what
-already ships** (plugins.py + plugin scaffold = Plugin SDK seed; api.py = public
-API seed; brain budget = usage/cost seed; export/import = backup seed; CI
-gitleaks + safety.DENYLIST + redaction = scanner seed; evals harness = CI-helper
-seed).
+| Phase | Goal | Status |
+|---|---|---|
+| 21. Repo assistant | `jarvis code explain\|review\|test\|docs\|commitmsg <path>` read-only default; changes only as patch file or working branch; applying needs confirmation showing the diff; never push/force-push/delete branches without confirmation; dependency risk check (offline local advisory file) + secret scan (findings show file/line/type, NEVER the value); CI log analysis; log/code content is DATA | open |
+| 22. App and site builder | extends phase 16: `jarvis build site\|app\|api "<goal>"` — original templates (landing, login, CRUD, REST API w/ SQLite), local preview, export zip, a11y/SEO checks; DEPLOY/PUBLISH confirm-gated; brand-clone requests refused with an original alternative | open |
+| 23. Knowledge base | `jarvis kb add\|list\|search\|ask\|remove\|wipe` — local RAG (txt/md/pdf/docx/html/csv), chunk+metadata, stdlib keyword/BM25 first, optional brain-gateway embeddings behind the privacy gate; answers cite file+page/section; "not found in your files" instead of guessing; remove/wipe leave zero residue | open |
+| 24. Data analyst | `jarvis data load\|profile\|chart\|report` — CSV/XLSX profiling, stdlib SVG charts (optional plotting dep), HTML/MD report; originals never modified; generated analysis code runs in a restricted subprocess (temp dir, no network, limits, allowlisted imports, kill-switch halted); formula-injection/huge-cell handling | open |
+| 25. Automations and connectors | rule builder (trigger → conditions → actions, permission summary at creation); webhooks HMAC+timestamp replay protection, loopback default, `--lan` only with warning; OAuth connectors (GitHub, Google Calendar/Gmail-drafts/Drive-read, Slack, Notion) minimum scopes, keyring/0600 tokens, never logged, revoke clears; automations can never do HIGH-CONSEQUENCE without per-action confirmation (skip + log); rate limits + per-rule run cap | open |
+| 26. Plugin SDK, public API, usage dashboard | manifest declares name/version/permissions/entry; local-only install from folder or zip with a permission prompt; no silent auto-update; plugins reach tools only through authorize() with their own limited tier; isolated plugin processes with resource limits; uninstall removes everything. Versioned loopback API + stdlib Python client, scoped expiring tokens. Usage/cost dashboard, backup/export (encrypted option) + restore | open |
+| 27. Verify and release | red-team pass 3 (malicious docs/sheets, sandbox escape, plugin permission escape, webhook forgery/replay, token leakage, zip-slip, command injection via paths, SSRF via connectors); fresh-clone CI on Linux/Windows/macOS; docs incl. "What UMBRA does not do"; version bump, SHA256SUMS, release dry-run | open |
 
-| Phase | Module | Safety posture | Status |
-|---|---|---|---|
-| 21. Repo assistant | explain code, find bugs (static heuristics), suggest tests, draft commit messages; git ops argument-list only | read-only default; `repo_commit` confirm-gated; push is SEND-class — draft-only, never automatic | open |
-| 22. Chat with your files | local RAG over PDFs/notes/docs, semantic search | local-first, nothing leaves the machine by default; cloud embeddings twice-opt-in like voice | open |
-| 23. Data analyst | CSV/Excel load, charts, summaries, report | non-destructive (reads data, writes new output files only) | open |
-| 24. Docs generator | README + API docs from code | writes only docs/ paths, confirm-gated outside | open |
-| 25. Dependency + secret scanner | risky packages, leaked keys, user-facing surface over the CI gitleaks + DENYLIST seeds | read-only report | open |
-| 26. CI helper | read failed CI logs, propose fixes | read-only analysis; applying fixes goes through 21's confirm-gated commit | open |
-| 27. Automation + connectors | rule builder ("when X, do Y" with visible permissions), official-API connectors (GitHub/Google/Slack/Notion), webhooks, schedule runner | every connector declares scopes; every rule visible + revocable; SEND/PUBLISH classes confirm-gated | open |
-| 28. Plugin SDK | permission-declaring skills on the plugins.py seed | a plugin's declared permissions gate its reach through authorize(); undeclared reach impossible | open |
-| 29. Public API + client libraries | versioned API + client libs on the api.py seed | tier-mapped as today; versioned, documented | open |
-| 30. Usage/cost dashboard + backups | cost/usage surface + scheduled local backups + export | read-only dashboards; backups stay local unless the user configures a destination | open |
-| 31. Teams | workspaces and roles | later — after users exist | open |
-| 20. Verify and release | red-team pass 2, fresh-clone CI, release dry-run | stays the release gate — always last | open |
+**Mapping notes (supersede rows above):** phase 22 extends the phase-16 site
+builder spec (original templates, clone refusal, publish gate); phase 25
+absorbs the automation slice of 19 and adds connectors; phase 27 replaces 20
+as the release gate. Phases 15 (messaging/email), 17 (reel/video), 18 (phone
+companion) are NOT in this run — parked open, unchanged. The earlier 21-31
+sketch from this same day is withdrawn; this table is the spec of record.
 
-**Execution priority of record (user, 2026-11-27):** 21 → 16 (site builder) →
-22 → 23 (suite group 1) → 24/27 (automations + connectors) → 28 (plugin SDK) →
-15, 17, 18, 19, 25, 26, 29, 30 → 31 → 20 last. Exact order inside a group may
-shift with user direction; the gates do not.
+- Red-team pass per phase: try to bypass the new controls via config, env
+  var, API, and restart. Any success is a bug fixed in the same phase.

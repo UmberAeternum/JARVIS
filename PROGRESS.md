@@ -1,6 +1,52 @@
-# PROGRESS — Phases 11–20 autonomous run + product suite
+# PROGRESS — Phases 11-20 autonomous run + Phases 21-27 product-suite run
 
-**Status: Phases 11-14 DONE (tags phase-11..phase-14). Product suite run added to ROADMAP 2026-11-27 (phases 21-31, execution priority 21 → 16 → 22 → 23 → ...). Current: phase-21 (repo assistant) next.**
+**Status: Phases 11-14 DONE (tags phase-11..phase-14). Phase 21-27 run (spec of 2026-11-27, user): IN PROGRESS. Current: phase-21 (repo assistant).**
+
+## Verify-first results (2026-11-27, autonomous protocol)
+
+| Verify item | Result |
+|---|---|
+| pytest | pytest installed (was absent); **no tests collected** — the suite is script-based (`python tests\test_smoke.py` is the real gate), recorded honestly |
+| smoke suite | 99/99 PASS |
+| `jarvis eval run` | 40/40, 0 known failures |
+| `jarvis access verify` | ledger integrity OK |
+| `python -m jarvis --version` | JARVIS 3.29.0 |
+| `jarvis license status` | tier lite (valid state) |
+| tags | phase-0..9 + phase-11..14 exist; **phase-10, phase-15..20 do NOT exist** — see assumption A1 |
+
+## Assumptions recorded (autonomous mode, 2026-11-27)
+
+1. **A1 — tags phase-15..20 absent:** phases 15-20 were never run (open roadmap rows; 10/10b shipped as v3.27.0/v3.29.0 without tags). The 2026-11-27 spec supersedes that ground (22 extends 16; 25 absorbs the automation slice of 19; 27 replaces 20 as the release gate). The base everything 21+ builds on is green (verify table above), so the run proceeds; messaging/email (15), reel/video (17), phone companion (18) stay parked open.
+2. **A2 — "Phases 0-20 complete" premise incorrect** as stated; actual state is 0-14 complete. Recorded rather than acted on.
+3. **A3 — push:** the protocol says push tags; GitHub credentials on this machine are a standing user TODO (PROGRESS TODOs). Push is attempted after each phase; if auth fails, it is recorded here and the run continues locally.
+4. **A4 — pytest gate:** pytest collects nothing by design (script-based suite). The gate is honored by running pytest AND the smoke suite; a smoke-suite count regression is treated as red.
+
+## Phase checklist (21-27 run)
+
+- phase-21 Repo assistant — in progress
+- phase-22 App and site builder — not started
+- phase-23 Knowledge base — not started
+- phase-24 Data analyst — not started
+- phase-25 Automations and connectors — not started
+- phase-26 Plugin SDK, public API, usage dashboard — not started
+- phase-27 Verify and release — not started
+
+## TODOs for the user
+
+- Signing certificate for `scripts/release.py --sign` (phase 27 / release).
+- GitHub credentials on this machine for `git push` (local commit + tag work; push needs auth).
+- Hardware testing (mic/camera/gestures) when phases land — all such paths are mocked in tests.
+
+## Mocked / unverified-on-hardware items
+
+- Phase 11: audio-reactive orb (browser WebAudio) is client-side and opt-in; no automated test can hear it — verified by code review + the no-external-requests test only. Unverified on real hardware.
+- Phase 12: the microphone InputStream loop in `_wake_stream_command` (cli.py) and real Vosk/Whisper/SAPI behavior are hardware paths — the provider abstraction, wake loop, gates, captions, and latency budget are tested with scripted providers and a fake clock. Unverified on real hardware until the user runs `jarvis wake --stream` with a mic.
+- Phase 13: the browser hand tracker (vendored MediaPipe Hands) and camera pipeline are hardware paths — classification, action mapping, grants, rate limiting, and the kill switch are tested with synthetic landmark streams. Unverified on real hardware until the user runs `jarvis gestures vendor && jarvis gestures enable` with a camera.
+- Phase 14: the playwright backend (headless Chromium, route-guard interception, click/type/scroll/screenshot) is a hardware path — the guard chain, seam, gates, budgets, labeling, and the stdlib fetch backend's SSRF refusals are tested with a scripted backend + pre-socket refusals; the redirect re-validation loop (`safety.guarded_fetch_page`) is tested on refusal paths only, not against a live redirecting site. Unverified on real hardware until the user installs `pip install "jarvis-ai[browser]"` + `playwright install chromium` and drives a real page. The money/credential classifier is heuristic and advisory — the hard guarantee is the always-refusing seam.
+
+## Exact command to resume (next session)
+
+`cd C:\Users\gprem\OneDrive\Documents\JARVIS && C:\Users\gprem\AppData\Local\Programs\Python\Python312\python.exe tests\test_smoke.py` — if 99/99 (or higher after phase-21), continue with the current phase from the phase-27 run checklist above. Git at `C:\Program Files\Git\cmd\git.exe`; Python at the path above (add it to PATH so `python` resolves; the Store alias is a stub on this machine).
 
 ## Verify-first results (2026-11-10, final)
 
