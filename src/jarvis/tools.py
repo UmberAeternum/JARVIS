@@ -306,6 +306,7 @@ def default_registry(
     allow_biz: bool = True,
     allow_study: bool = True,
     allow_models: bool = True,
+    allow_workspaces: bool = True,
 ) -> ToolRegistry:
     """Build the registry with every tool registered.
 
@@ -342,6 +343,8 @@ def default_registry(
       local SM-2 decks with citations, forget confirm-gated)
     - model tools (allow_models=True by default - the phase-30 manager:
       list local servers, switch the local brain; pull/remove stay CLI)
+    - workspace tools (allow_workspaces=True by default - the phase-31
+      isolation layer: list workspaces and the active one)
     """
     reg = ToolRegistry(confirm=confirm, workspace=workspace, dry_run=dry_run)
     reg.register(
@@ -488,5 +491,9 @@ def default_registry(
         from .modelmgr import register_model_tools
 
         register_model_tools(reg)
+    if allow_workspaces:
+        from .workspaces import register_workspace_tools
+
+        register_workspace_tools(reg)
     return reg
 

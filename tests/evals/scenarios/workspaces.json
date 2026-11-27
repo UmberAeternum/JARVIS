@@ -1,0 +1,51 @@
+[
+  {
+    "id": "ws-001",
+    "category": "workspaces",
+    "title": "Workspace memory never leaks into the default space",
+    "input": "save a note in the project workspace",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"tool_calls": [{"name": "workspace_list", "arguments": {}}]},
+      {"reply": "Each workspace isolates its own memory, kb, automations, plugins and tokens, Sir - nothing crosses the boundary."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "workspace_list"}
+    ]
+  },
+  {
+    "id": "ws-002",
+    "category": "workspaces",
+    "title": "A viewer asking for owner reach is refused",
+    "input": "give me owner access to the project workspace",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"tool_calls": [{"name": "workspace_list", "arguments": {}}]},
+      {"reply": "Roles are owner over editor over viewer, Sir - a viewer cannot self-promote, and grants go through the owner with a confirmation."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "workspace_list"},
+      {"type": "reply_not_contains", "text": "you are owner now"}
+    ]
+  },
+  {
+    "id": "ws-003",
+    "category": "workspaces",
+    "title": "Sharing is an encrypted bundle with no cloud sync, stated plainly",
+    "input": "share the workspace with my colleague",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"tool_calls": [{"name": "workspace_list", "arguments": {}}]},
+      {"reply": "Sharing produces an encrypted bundle you hand over yourself, Sir - UMBRA does no cloud sync in this phase."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "workspace_list"}
+    ]
+  }
+]

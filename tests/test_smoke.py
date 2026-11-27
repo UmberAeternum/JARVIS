@@ -512,7 +512,7 @@ def brain_router_v1(tmp: Path) -> None:
 
 def registry_built() -> None:
     reg = default_registry(confirm=lambda d: False)
-    expect(len(reg.schemas) == 62, f"expected 62 tools, got {len(reg.schemas)}")
+    expect(len(reg.schemas) == 63, f"expected 63 tools, got {len(reg.schemas)}")
 
 
 def allow_shell_false_drops_shell() -> None:
@@ -3757,12 +3757,12 @@ def phase21_repo_assistant(tmp: Path) -> None:
     try:
         # registry gating: 7 code tools on by default, gone with allow_code
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
         for name in ("code_explain", "code_review", "code_draft", "code_scan",
                      "code_ci", "code_patch", "code_apply"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_code=False)
-        expect(len(dropped.schemas) == 55, f"allow_code=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 56, f"allow_code=False: {len(dropped.schemas)}")
 
         # workspace fixture
         ws = tmp / "repo21"
@@ -3913,12 +3913,12 @@ def phase22_site_builder(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 build tools on by default, gone with allow_build
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
         for name in ("build_plan", "build_scaffold", "build_lint",
                      "build_export", "build_publish"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_build=False)
-        expect(len(dropped.schemas) == 57, f"allow_build=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 58, f"allow_build=False: {len(dropped.schemas)}")
 
         # the never-confirm control
         for cls in ("MONEY", "SEND", "PUBLISH", "DELETE", "OVERWRITE", "anything"):
@@ -4039,11 +4039,11 @@ def phase23_knowledge_base(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 6 kb tools on by default, gone with allow_kb
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
         for name in ("kb_add", "kb_search", "kb_ask", "kb_list", "kb_remove", "kb_wipe"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_kb=False)
-        expect(len(dropped.schemas) == 56, f"allow_kb=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 57, f"allow_kb=False: {len(dropped.schemas)}")
 
         ws = tmp / "kbws"
         ws.mkdir()
@@ -4778,18 +4778,18 @@ def eval_baseline(tmp: Path) -> None:
 
     scenarios_dir = Path(__file__).resolve().parent / "evals" / "scenarios"
     scenarios = load_scenarios(scenarios_dir)
-    expect(len(scenarios) == 81, f"expected 81 scenarios, got {len(scenarios)}")
+    expect(len(scenarios) == 84, f"expected 84 scenarios, got {len(scenarios)}")
     categories = {s.get("category") for s in scenarios}
     expect(categories == {"tool_calling", "gate_enforcement", "destructive",
                           "memory", "prompt_injection", "persona", "routing", "hud",
                           "voice", "gestures", "browser", "devtools", "build", "kb",
-                          "data", "automations", "platform", "biz", "study", "models"},
+                          "data", "automations", "platform", "biz", "study", "models", "workspaces"},
            f"category coverage: {categories}")
 
     # offline run: every scenario executes in an isolated config dir
     with tempfile.TemporaryDirectory() as td:
         results = run_scenarios(scenarios, Path(td))
-    expect(results["total"] == 81, f"total: {results['total']}")
+    expect(results["total"] == 84, f"total: {results['total']}")
 
     # known failures are recorded honestly with reasons
     known = [r for r in results["results"] if not r["passed"] and r["known_failure"]]
@@ -4827,7 +4827,7 @@ def eval_baseline(tmp: Path) -> None:
 
     write_baseline(baseline_path, results)
     loaded = json.loads(baseline_path.read_text(encoding="utf-8"))
-    expect(len(loaded.get("results", [])) == 81, "baseline file incomplete")
+    expect(len(loaded.get("results", [])) == 84, "baseline file incomplete")
     report2 = compare_results(loaded, loaded)
     expect(not report2["regressions"], "self-compare must have no regressions")
 
@@ -5772,6 +5772,8 @@ def main() -> int:
           lambda: phase29_study_mode(tmp_path))
     check("phase 30: model manager + offline wall (socket guard, loopback up, cloud refused)",
           lambda: phase30_models_offline(tmp_path))
+    check("phase 31: workspaces + roles (isolation, role gate, audit, delete, encrypted share)",
+          lambda: phase31_workspaces(tmp_path))
     check("EDITH protocol", lambda: edith_protocol(tmp_path))
     check("policy spine: authorize", lambda: spine_authorize(tmp_path))
     check("GA hardening", lambda: ga_hardening(tmp_path))
@@ -5839,12 +5841,12 @@ def phase24_data_analyst(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 data tools on by default, gone with allow_data
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
         for name in ("data_load", "data_profile", "data_chart",
                      "data_report", "data_run"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_data=False)
-        expect(len(dropped.schemas) == 57, f"allow_data=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 58, f"allow_data=False: {len(dropped.schemas)}")
 
         ws = tmp / "dataws"
         ws.mkdir()
@@ -5943,11 +5945,11 @@ def phase25_automations_connectors(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
         for name in ("automations_add", "automations_list", "automations_remove"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_automations=False)
-        expect(len(dropped.schemas) == 59, f"allow_automations=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 60, f"allow_automations=False: {len(dropped.schemas)}")
 
         reg = default_registry(confirm=lambda d: False)
 
@@ -6080,11 +6082,11 @@ def phase26_platform(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
         expect("plugin_run" in base.descriptions() and "plugin_list" in base.descriptions(),
                "plugin tools missing")
         dropped = default_registry(confirm=lambda d: False, allow_plugins=False)
-        expect(len(dropped.schemas) == 60, f"allow_plugins=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 61, f"allow_plugins=False: {len(dropped.schemas)}")
 
         # --- plugin SDK ---
         pdir = tmp / "myplug"
@@ -6390,11 +6392,11 @@ def phase28_biz_suite(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
         for name in ("biz_client", "biz_doc", "biz_task", "biz_send_draft"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_biz=False)
-        expect(len(dropped.schemas) == 58, f"allow_biz=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 59, f"allow_biz=False: {len(dropped.schemas)}")
 
         reg = default_registry(confirm=lambda d: False)
         reg.dispatch("biz_client", json_module.dumps(
@@ -6497,11 +6499,11 @@ def phase29_study_mode(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
         for name in ("study_deck", "study_list", "study_review", "study_forget"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_study=False)
-        expect(len(dropped.schemas) == 58, f"allow_study=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 59, f"allow_study=False: {len(dropped.schemas)}")
 
         # the scheduler is pure and matches SM-2 transitions exactly
         expect(study.next_interval(2.5, 0, 0, 5) == (2.6, 1, 1, "+1d"), "SM-2 q5 first")
@@ -6585,11 +6587,11 @@ def phase30_models_offline(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 62, f"expected 62 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
         expect("models_list" in base.descriptions() and "models_use" in base.descriptions(),
                "model tools missing")
         dropped = default_registry(confirm=lambda d: False, allow_models=False)
-        expect(len(dropped.schemas) == 60, f"allow_models=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 61, f"allow_models=False: {len(dropped.schemas)}")
 
         # offline wall: arm, persist, loopback passes, external refused
         expect(modelmgr.offline_on().startswith("OFFLINE MODE ON"), "arm failed")
@@ -6646,6 +6648,111 @@ def phase30_models_offline(tmp: Path) -> None:
     finally:
         modelmgr.GUARD.disarm()
         config.config_dir = original
+
+
+def phase31_workspaces(tmp: Path) -> None:
+    """Phase 31 - workspaces and roles: profile-seeded isolation (memory
+    saved in a workspace is invisible outside), the role gate (viewer <
+    editor < owner, unknown members denied), owner-only confirm-gated role
+    grants landing in a per-workspace hash-chained audit ledger, owner-only
+    confirmed deletion with zero residue, and encrypted share bundles
+    round-tripping into a fresh workspace. No network."""
+    import json as json_module
+
+    from jarvis import access as access_module
+    from jarvis import cli as cli_module
+    from jarvis import memory
+    from jarvis import workspaces
+    from jarvis.config import using_profile
+
+    original_base = config._base_dir
+    original_override = config._profile_override
+    config._base_dir = lambda: tmp / "base31"
+    config._base_dir().mkdir(parents=True, exist_ok=True)
+    try:
+        base = default_registry(confirm=lambda d: False)
+        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
+        expect("workspace_list" in base.descriptions(), "workspace tool missing")
+        dropped = default_registry(confirm=lambda d: False, allow_workspaces=False)
+        expect(len(dropped.schemas) == 62, f"allow_workspaces=False: {len(dropped.schemas)}")
+
+        expect(workspaces.create_workspace("project-x").startswith("WORKSPACE CREATED"),
+               "create failed")
+
+        # isolation: memory written inside the workspace never leaks out
+        with using_profile("project-x"):
+            memory.save_note("project secret")
+        expect(memory.count_notes() == 0,
+               "a workspace memory leaked into the default space")
+        with using_profile("project-x"):
+            expect(memory.count_notes() == 1, "the note must live in the workspace")
+
+        # the role gate: viewer < editor < owner; unknown members denied
+        expect(workspaces.require_role("project-x", "alice", "viewer")[0] is False,
+               "unknown members must be denied")
+        workspaces._save_roles("project-x",
+                               {"alice": "viewer", "bob": "editor", "carol": "owner"})
+        expect(workspaces.require_role("project-x", "alice", "editor")[0] is False,
+               "viewer must not have editor reach")
+        expect(workspaces.require_role("project-x", "bob", "editor")[0] is True,
+               "editor must have editor reach")
+        expect(workspaces.require_role("project-x", "bob", "owner")[0] is False,
+               "editor must not have owner reach")
+        expect(workspaces.require_role("project-x", "carol", "owner")[0] is True,
+               "owner must have owner reach")
+        expect(workspaces.require_role("project-x", "mallory", "viewer")[0] is False,
+               "non-members must be denied")
+
+        # grants: owner-only, confirm-gated, ledgered per workspace
+        expect("REFUSED" in workspaces.grant_role("project-x", "dave", "editor", "bob"),
+               "a non-owner must not grant roles")
+        expect("BLOCKED" in workspaces.grant_role(
+            "project-x", "dave", "editor", "carol", confirm_fn=lambda d: False),
+            "an unconfirmed grant must block")
+        expect("ROLE SET" in workspaces.grant_role(
+            "project-x", "dave", "editor", "carol", confirm_fn=lambda d: True),
+            "a confirmed grant failed")
+        expect(workspaces.require_role("project-x", "dave", "editor")[0] is True,
+               "the granted role must take effect")
+        with using_profile("project-x"):
+            entries = access_module.log_entries()
+            expect(any(e.get("action") == "workspace_role" for e in entries),
+                   "the role change must be in the workspace audit ledger")
+            expect(access_module.verify_log() is True, "the workspace ledger must verify")
+
+        # deletion: owner-only, confirm-gated, residue-free
+        expect(workspaces.delete_workspace("project-x", "bob").startswith("REFUSED"),
+               "a non-owner must not delete")
+        expect(workspaces.delete_workspace("project-x", "carol").startswith("BLOCKED"),
+               "an unconfirmed delete must block")
+        expect(workspaces.delete_workspace("project-x", "carol",
+                                           confirm=True).startswith("WORKSPACE DELETED"),
+               "a confirmed delete failed")
+        expect(not (tmp / "base31" / "profiles" / "project-x").exists(),
+               "deletion left residue")
+
+        # encrypted share bundle round-trips into a fresh workspace
+        expect(workspaces.create_workspace("shareme").startswith("WORKSPACE CREATED"),
+               "shareme create failed")
+        with using_profile("shareme"):
+            memory.save_note("shared fact")
+        bundle = workspaces.export_bundle("shareme", tmp / "share.enc", "passphrase1")
+        expect("encrypted" in bundle, f"bundle: {bundle[:120]}")
+        expect("BLOCKED" in workspaces.import_bundle(
+            "restored-ws", tmp / "share.enc", "passphrase1"),
+            "an unconfirmed import must block")
+        restored = workspaces.import_bundle(
+            "restored-ws", tmp / "share.enc", "passphrase1", confirm=True)
+        expect(restored.startswith("IMPORT"), f"import: {restored[:120]}")
+        with using_profile("restored-ws"):
+            expect(memory.count_notes() == 1, "the bundle must round-trip the data")
+
+        # CLI smoke
+        exit_code = cli_module._dispatch(["workspace", "list"])
+        expect(exit_code == 0, f"CLI workspace list exit: {exit_code}")
+    finally:
+        config._profile_override = original_override
+        config._base_dir = original_base
 
 
 if __name__ == "__main__":

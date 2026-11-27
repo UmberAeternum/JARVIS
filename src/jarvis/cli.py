@@ -578,6 +578,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "  study       notes|flashcards|quiz|review|list|forget - flashcards with SM-2 scheduling\n"
             "  models      list|pull|remove|bench|use - local model manager (Ollama/LM Studio)\n"
             "  offline     on|off|status - the socket-level offline wall (loopback stays up)\n"
+            "  workspace   list|use|create|grant|delete|share|import - workspaces and roles\n"
             "  stop        the kill switch: halt all running actions (stop --clear to rearm)\n"
             "  intro       the 10-second boot sequence (--no-audio to skip speech)\n"
             "  api         token rotate | token show | token issue --scopes health,tools,chat [--days N] - local API credentials\n"
@@ -1662,6 +1663,48 @@ def _dispatch(argv: list[str] | None = None) -> int:
             return 0
         console.print(modelmgr.offline_status())
         return 0
+
+    if argv and argv[0] == "workspace":
+        # Phase 31 - workspaces and roles. Isolation via profile dirs; roles
+        # owner/editor/viewer; sharing is an encrypted bundle, no cloud sync.
+        from . import workspaces as ws_module
+
+        sub = argv[1] if len(argv) > 1 else "list"
+        rest = argv[2:]
+
+        def _opt(flag: str) -> str | None:
+            return rest[rest.index(flag) + 1] if flag in rest and rest.index(flag) + 1 < len(rest) else None
+
+        if sub == "list":
+            console.print(ws_module.list_workspaces() + "\nactive: " + ws_module.active_workspace())
+            return 0
+        if sub == "use" and rest:
+            console.print(ws_module.use_workspace(rest[0]))
+            return 0
+        if sub == "create" and rest:
+            console.print(ws_module.create_workspace(rest[0]))
+            return 0
+        if sub == "grant" and len(rest) >= 3:
+            console.print(ws_module.grant_role(rest[0], rest[1], rest[2],
+                                               ws_module.active_workspace()))
+            return 0
+        if sub == "delete" and rest:
+            console.print(ws_module.delete_workspace(rest[0],
+                                                     ws_module.active_workspace()))
+            return 0
+        if sub == "share" and "--out" in rest:
+            console.print(ws_module.export_bundle(rest[0], Path(_opt("--out") or ""),
+                                                  _opt("--passphrase") or ""))
+            return 0
+        if sub == "import" and len(rest) >= 2:
+            console.print(ws_module.import_bundle(rest[0], Path(rest[1]),
+                                                  _opt("--passphrase") or ""))
+            return 0
+        console.print("usage: jarvis workspace list | use <name> | create <name> | "
+                      "grant <name> <member> <role> | delete <name> | "
+                      "share <name> --out <file> [--passphrase p] | "
+                      "import <name> <bundle> [--passphrase p]")
+        return 1
 
     if argv and argv[0] == "usage":
         # Phase 26 - the usage/cost dashboard data (route-log metadata only).
