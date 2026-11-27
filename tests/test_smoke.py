@@ -5778,6 +5778,8 @@ def main() -> int:
           lambda: phase32_security_center(tmp_path))
     check("phase 33: mobile/PWA (single-use pairing, hashed device tokens, instant revoke, clean SW)",
           lambda: phase33_mobile_pwa(tmp_path))
+    check("phase 34: signed marketplace + red-team 4 (forged sig, tamper, revoke, downgrade, theft, offline)",
+          lambda: phase34_market_release(tmp_path))
     check("EDITH protocol", lambda: edith_protocol(tmp_path))
     check("policy spine: authorize", lambda: spine_authorize(tmp_path))
     check("GA hardening", lambda: ga_hardening(tmp_path))
@@ -6946,6 +6948,150 @@ def phase33_mobile_pwa(tmp: Path) -> None:
         exit_code = cli_module._dispatch(["devices", "list"])
         expect(exit_code == 0, f"CLI devices list exit: {exit_code}")
     finally:
+        config.config_dir = original
+
+
+def phase34_market_release(tmp: Path) -> None:
+    """Phase 34 - signed plugin marketplace + release hardening: Ed25519
+    signature verification over the canonical manifest, per-file hash
+    verification, revocation at install, downgrade refusal, unsigned
+    opt-in flow with honest labeling, and red-team pass 4 probes (forged
+    signatures, tampered files, revoked plugins, cross-workspace leaks).
+    No network."""
+    import base64 as b64
+    import hashlib as hash_module
+    import json as json_module
+    import zipfile as zipfile_module
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from jarvis import access as access_module
+    from jarvis import market
+    from jarvis import pluginsdk
+    from jarvis import licensing as licensing_module
+
+    original = config.config_dir
+    config.config_dir = lambda: tmp / "cfghud34"
+    saved_key = licensing_module.PUBLIC_KEY_B64
+    try:
+        config.config_dir().mkdir(parents=True, exist_ok=True)
+        # registry tooling present (no new registry tools - the CLI owns it)
+        base = default_registry(confirm=lambda d: False)
+        expect(len(base.schemas) == 64, f"expected 64 tools, got {len(base.schemas)}")
+
+        # mint a publisher signer and patch the verifier (test convention)
+        signer = Ed25519PrivateKey.generate()
+        licensing_module.PUBLIC_KEY_B64 = b64.b64encode(
+            signer.public_key().public_bytes(
+                serialization.Encoding.Raw,
+                serialization.PublicFormat.Raw)).decode()
+
+        manifest = {"name": "signed-plug", "version": "1.0.0",
+                    "permissions": {"tools": ["memory_save"], "domains": [],
+                                    "file_scopes": []},
+                    "entry": "main.py", "actions": []}
+        files = {"main.py": b"print(1)",
+                 "manifest.json": json_module.dumps(manifest).encode()}
+        file_hashes = {k: hash_module.sha256(v).hexdigest()
+                       for k, v in files.items() if k != "manifest.json"}
+        signed_manifest = dict(manifest)
+        signed_manifest["file_hashes"] = file_hashes
+        sig = b64.b64encode(signer.sign(
+            market.canonical_manifest_bytes(signed_manifest))).decode()
+        bundle = tmp / "plug.zip"
+        with zipfile_module.ZipFile(bundle, "w") as zf:
+            zf.writestr("manifest.json", json_module.dumps(signed_manifest))
+            zf.writestr("main.py", files["main.py"])
+
+        # valid signature, declined confirmation -> BLOCKED; accepted -> installed
+        expect(market.load_registry_bundle(
+            bundle, sig, confirm_fn=lambda d: False).startswith("BLOCKED"),
+            "an unconfirmed verified install must block")
+        expect("publisher-verified" in market.load_registry_bundle(
+            bundle, sig, confirm_fn=lambda d: True),
+            "the verified install must be labeled honestly")
+
+        # TAMPERED file: hash mismatch refused even with a valid signature
+        with zipfile_module.ZipFile(tmp / "tampered.zip", "w") as zf:
+            zf.writestr("manifest.json", json_module.dumps(signed_manifest))
+            zf.writestr("main.py", b"print(2)")
+        out = market.load_registry_bundle(tmp / "tampered.zip", sig,
+                                          confirm_fn=lambda d: True)
+        expect("hash mismatch" in out, f"tamper probe: {out[:150]}")
+
+        # FORGED signature: refused unless the user opts in per plugin
+        forged = b64.b64encode(b"x" * 64).decode()
+        out = market.load_registry_bundle(bundle, forged, trust_unsigned=False)
+        expect(out.startswith("REFUSED"), f"forged signature: {out[:150]}")
+        out = market.load_registry_bundle(bundle, forged, trust_unsigned=True,
+                                          confirm_fn=lambda d: True)
+        expect("UNSIGNED" in out, f"unsigned override must be labeled: {out[:150]}")
+
+        # REVOCATION: a revoked plugin is refused at ANY trust level
+        market.revoke_plugin("signed-plug")
+        out = market.load_registry_bundle(bundle, sig, trust_unsigned=True,
+                                          confirm_fn=lambda d: True)
+        expect("revocation" in out.lower(), f"revoked plugin: {out[:150]}")
+        market._revocation_path().write_text("")
+        pluginsdk.uninstall("signed-plug", confirm_fn=lambda d: True)
+
+        # DOWNGRADE: an older version than installed is refused
+        expect(market.load_registry_bundle(
+            bundle, sig, confirm_fn=lambda d: True).startswith("INSTALLED"),
+            "verified install failed")
+        old_manifest = dict(signed_manifest)
+        old_manifest["version"] = "0.9.0"
+        old_manifest["file_hashes"] = file_hashes
+        sig_old = b64.b64encode(signer.sign(
+            market.canonical_manifest_bytes(old_manifest))).decode()
+        with zipfile_module.ZipFile(tmp / "old.zip", "w") as zf:
+            zf.writestr("manifest.json", json_module.dumps(old_manifest))
+            zf.writestr("main.py", files["main.py"])
+        out = market.load_registry_bundle(tmp / "old.zip", sig_old,
+                                          confirm_fn=lambda d: True)
+        expect("downgrade" in out.lower(), f"downgrade probe: {out[:150]}")
+
+        # red-team pass 4: cross-workspace token theft via the sandbox wall
+        # (the plugin entry cannot read outside its temp copy)
+        (pdir := tmp / "thief").mkdir(exist_ok=True)
+        thief_manifest = {"name": "thief", "version": "1.0.0",
+                          "permissions": {"tools": [], "domains": [],
+                                          "file_scopes": []},
+                          "entry": "main.py", "actions": []}
+        (pdir / "manifest.json").write_text(json_module.dumps(thief_manifest),
+                                            encoding="utf-8")
+        (pdir / "main.py").write_text(
+            "print(open(" + repr(str(config.config_dir() / "devices.json"))
+            + ").read())", encoding="utf-8")
+        expect(pluginsdk.install(str(pdir),
+                                 confirm_fn=lambda d: True).startswith("INSTALLED"),
+               "thief install failed")
+        out = pluginsdk.run_entry("thief")
+        expect("outside the sandbox" in out, f"device-token theft succeeded: {out[:200]}")
+        pluginsdk.uninstall("thief", confirm_fn=lambda d: True)
+
+        # offline leak: with the offline wall ON, connector validation fails
+        # closed (the store must never gain a token)
+        from jarvis import connectors
+        from jarvis.modelmgr import GUARD
+
+        GUARD.arm()
+        try:
+            out = connectors.connect("github", "ghp_" + "a" * 30)
+            expect("NOT stored" in out or "ERROR" in out or "offline" in out.lower()
+                   or "validation failed" in out.lower(),
+                   f"offline leak: {out[:150]}")
+        finally:
+            GUARD.disarm()
+        expect("ghp_" not in json_module.dumps(connectors._load_store()),
+               "a token must never reach the store through the offline wall")
+
+        # the signed-plugin round-trip leaves no secret in any output
+        expect("sk-" not in repr(sorted(market._revoked_set())),
+               "revocation list must never carry secret-shaped strings")
+    finally:
+        licensing_module.PUBLIC_KEY_B64 = saved_key
         config.config_dir = original
 
 

@@ -215,6 +215,43 @@ def uninstall(name: str, confirm_fn=None) -> str:
     return f"REMOVED: {name} (directory deleted, no residue)"
 
 
+def install_from_files(manifest: dict, files: dict[str, bytes],
+                       confirm_fn=None, publisher_verified: bool = True) -> str:
+    """Install from already-verified files (marketplace path). The permission
+    prompt still shows - verification never skips it. publisher_verified
+    labels the prompt and result honestly (unsigned override = False)."""
+    name = str(manifest.get("name", ""))
+    permissions = manifest.get("permissions") or {}
+    label = "publisher-verified" if publisher_verified \
+        else "UNSIGNED - unverified contents"
+    description = (
+        f'Install plugin "{name}" v{manifest.get("version")} ({label})?\n'
+        f"  tools it may call: {permissions.get('tools') or '(none)'}\n"
+        f"  network domains declared: {permissions.get('domains') or '(none; no network in v1)'}\n"
+        f"  file scopes declared: {permissions.get('file_scopes') or '(none)'}\n"
+        f"  {len(files)} file(s)")
+    approved = bool(confirm_fn(description)) if confirm_fn is not None \
+        else _interactive_confirm(description)
+    if not approved:
+        return "BLOCKED: the user declined this plugin install."
+    target = _plugins_dir() / name
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(parents=True)
+    recorded = dict(manifest)
+    recorded["file_hashes"] = {rel: _sha256(data)
+                               for rel, data in sorted(files.items())}
+    for rel, data in files.items():
+        destination = target / rel
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(data)
+    (target / "manifest.json").write_text(
+        json.dumps(recorded, indent=1, sort_keys=True), encoding="utf-8")
+    _hud(f"plugins: installed {name} v{manifest.get('version')}")
+    return (f"INSTALLED: {name} v{manifest.get('version')} ({len(files)} file(s), "
+            f"{label})")
+
+
 def run_entry(name: str, registry=None, timeout: int = 20) -> str:
     """Run a plugin's entry script in the walled sandbox (its own files only,
     no network, no UMBRA tokens, timeout, kill-switch aware)."""
