@@ -512,7 +512,7 @@ def brain_router_v1(tmp: Path) -> None:
 
 def registry_built() -> None:
     reg = default_registry(confirm=lambda d: False)
-    expect(len(reg.schemas) == 24, f"expected 24 tools, got {len(reg.schemas)}")
+    expect(len(reg.schemas) == 31, f"expected 31 tools, got {len(reg.schemas)}")
 
 
 def allow_shell_false_drops_shell() -> None:
@@ -3741,6 +3741,160 @@ def phase14_browser_engine(tmp: Path) -> None:
         config.config_dir = original
 
 
+def phase21_repo_assistant(tmp: Path) -> None:
+    """Phase 21 - repo assistant: read-only explain/review/draft/scan verbs,
+    the offline advisory dep check, the secret scanner (file/line/type only,
+    never the value), real git integration with the confirm-gated patch
+    apply, redaction at the boundary, dry-run, kill switch, and the CLI.
+    No network; git runs locally as the established toolchain dependency."""
+    from jarvis import devtools
+    from jarvis import access as access_module
+    from jarvis import cli as cli_module
+    from jarvis import hud as hud_module
+
+    original = config.config_dir
+    config.config_dir = lambda: tmp / "cfghud21"
+    try:
+        # registry gating: 7 code tools on by default, gone with allow_code
+        base = default_registry(confirm=lambda d: False)
+        expect(len(base.schemas) == 31, f"expected 31 tools, got {len(base.schemas)}")
+        for name in ("code_explain", "code_review", "code_draft", "code_scan",
+                     "code_ci", "code_patch", "code_apply"):
+            expect(name in base.descriptions(), f"{name} missing")
+        dropped = default_registry(confirm=lambda d: False, allow_code=False)
+        expect(len(dropped.schemas) == 24, f"allow_code=False: {len(dropped.schemas)}")
+
+        # workspace fixture
+        ws = tmp / "repo21"
+        ws.mkdir()
+        (ws / "sample.py").write_text(
+            "import subprocess\n\n"
+            "def collect(items=[]):\n"
+            "    try:\n"
+            "        eval('1+1')\n"
+            "    except:\n"
+            "        pass\n"
+            "    subprocess.run('ls -la', shell=True)\n"
+            "    # TODO: fix this\n",
+            encoding="utf-8")
+        (ws / "config.env").write_text(
+            "API_KEY=sk-FAKEKEY1234567890ABCDEF\npassword=hunter2secret\n",
+            encoding="utf-8")
+        (ws / "requirements.txt").write_text("pyyaml>=3.0\nflask==2.0.1\n", encoding="utf-8")
+
+        # review: the AST heuristics all fire with file:line findings
+        report = devtools.review_code(ws, "sample.py")
+        for marker in ("bare-except", "mutable-default-arg", "eval-use",
+                       "shell-true", "todo-marker"):
+            expect(marker in report, f"review missing {marker}: {report}")
+
+        # secret scan: file/line/type only - the value never appears
+        scan = devtools.secret_scan(ws, ".")
+        expect("openai-style key" in scan and "credential assignment" in scan,
+               f"scan types missing: {scan}")
+        expect("sk-FAKEKEY1234567890ABCDEF" not in scan
+               and "hunter2secret" not in scan,
+               "the secret scan must never print the value")
+
+        # dep check: offline advisory flag, no network
+        deps = devtools.dep_check(ws, "requirements.txt")
+        expect("pyyaml" in deps and "HIGH" in deps, f"dep check: {deps}")
+
+        # explain: line numbers, untrusted label, traversal refused
+        excerpt = devtools.explain_excerpt(ws, "sample.py", 2, 3)
+        expect("  2: " in excerpt and "UNTRUSTED" in excerpt, f"excerpt: {excerpt[:80]}")
+        expect(devtools.explain_excerpt(ws, "../outside.py").startswith("ERROR"),
+               "path traversal must be refused")
+
+        # read-only guarantee: hashes of user files unchanged after verbs
+        def snapshot():
+            return {p.name: p.read_bytes() for p in ws.iterdir() if p.is_file()}
+
+        before = snapshot()
+        reg = default_registry(confirm=lambda d: False, workspace=ws)
+        reg.dispatch("code_explain", json.dumps({"path": "sample.py"}))
+        reg.dispatch("code_review", json.dumps({"path": "sample.py"}))
+        reg.dispatch("code_scan", json.dumps({"target": ".", "kind": "secrets"}))
+        reg.dispatch("code_draft", json.dumps({"kind": "test", "path": "sample.py"}))
+        reg.dispatch("code_ci", json.dumps({"log_text": "FAILED t1 - assert"}))
+        expect(snapshot() == before, "read-only verbs must never modify files")
+
+        # kill switch halts a scan
+        hud_module.clear_stop()
+        hud_module.request_stop("phase21 test")
+        out = reg.dispatch("code_scan", json.dumps({"target": "."}))
+        expect("KILL SWITCH" in out, f"kill switch during scan: {out}")
+        hud_module.clear_stop()
+
+        # real git repo: draft data + the confirm-gated apply flow
+        rc, out = devtools.git_run(["init"], cwd=ws)
+        expect(rc == 0, f"git init: {out}")
+        devtools.git_run(["config", "user.email", "test@local"], cwd=ws)
+        devtools.git_run(["config", "user.name", "t"], cwd=ws)
+        (ws / "demo.txt").write_text("hello\n", encoding="utf-8")
+        devtools.git_run(["add", "-A"], cwd=ws)
+        devtools.git_run(["commit", "-m", "init"], cwd=ws)
+        (ws / "demo.txt").write_text("changed\n", encoding="utf-8")
+        draft = reg.dispatch("code_draft", json.dumps({"kind": "commitmsg"}))
+        expect("UNTRUSTED REPO CONTENT" in draft and "demo.txt" in draft,
+               f"commitmsg draft data: {draft[:120]}")
+
+        # save a patch; apply refuses without confirmation, then applies
+        diff = "--- a/demo.txt\n+++ b/demo.txt\n@@ -1 +1 @@\n-changed\n+patched\n"
+        saved = reg.dispatch("code_patch", json.dumps({"name": "demo-fix", "diff": diff}))
+        expect("PATCH SAVED" in saved and "Nothing applied" in saved, f"save: {saved}")
+        applied = reg.dispatch("code_apply", json.dumps({"name": "demo-fix"}))
+        expect(applied.startswith("BLOCKED"), f"unconfirmed apply: {applied}")
+        expect((ws / "demo.txt").read_text(encoding="utf-8") == "changed\n",
+               "a refused apply must not modify the file")
+
+        ok, why = access_module.grant_tiers(["assist"], access_module.CONFIRMATION_PHRASE)
+        expect(ok, f"assist grant: {why}")
+        yes_reg = default_registry(confirm=lambda d: True, workspace=ws)
+        applied = yes_reg.dispatch("code_apply", json.dumps({"name": "demo-fix"}))
+        expect(applied.startswith("APPLIED"), f"confirmed apply: {applied}")
+        expect((ws / "demo.txt").read_text(encoding="utf-8") == "patched\n",
+               "the confirmed apply must land")
+
+        # branch flow: a second patch lands on umbra/<patch>
+        diff2 = "--- a/demo.txt\n+++ b/demo.txt\n@@ -1 +1 @@\n-patched\n+branched\n"
+        yes_reg.dispatch("code_patch", json.dumps({"name": "branch-fix", "diff": diff2}))
+        branched = yes_reg.dispatch("code_apply", json.dumps({"name": "branch-fix", "branch": True}))
+        expect("new branch" in branched, f"branch apply: {branched}")
+        rc, out = devtools.git_run(["rev-parse", "--abbrev-ref", "HEAD"], cwd=ws)
+        expect("umbra/branch-fix" in out, f"branch name: {out}")
+
+        # --check failure: a conflicting patch is refused, nothing written
+        stale = "--- a/demo.txt\n+++ b/demo.txt\n@@ -1 +1 @@\n-changed\n+again\n"
+        yes_reg.dispatch("code_patch", json.dumps({"name": "stale-fix", "diff": stale}))
+        conflict = yes_reg.dispatch("code_apply", json.dumps({"name": "stale-fix"}))
+        expect(conflict.startswith("ERROR") and "nothing written" in conflict,
+               f"conflicting patch: {conflict}")
+
+        # redaction: a secret inside a diff is masked at the boundary
+        leak = devtools.patch_save("leaky", "--- a/x\n+++ b/x\n@@\n-key = sk-LIVEKEY1234567890ABCDEF\n+key = os.environ['X']\n")
+        expect("sk-LIVEKEY1234567890ABCDEF" not in leak and "REDACTED" in leak,
+               f"patch preview must redact: {leak[:120]}")
+
+        # dry-run: apply plans, never executes
+        dry_reg = default_registry(confirm=lambda d: True, workspace=ws)
+        dry_reg.set_dry_run(True)
+        dry = dry_reg.dispatch("code_apply", json.dumps({"name": "branch-fix"}))
+        expect(dry.startswith("(dry-run)"), f"dry-run apply: {dry[:60]}")
+
+        # ledger: the confirmed apply is recorded
+        entries = access_module.log_entries()
+        expect(any(e.get("action") == "code_action" for e in entries),
+               "code_action ledger entry missing")
+
+        # CLI: the review verb returns success end to end
+        code = cli_module._dispatch(["code", "review", str(ws / "sample.py")])
+        expect(code == 0, f"CLI code review exit: {code}")
+    finally:
+        hud_module.clear_stop()
+        config.config_dir = original
+
+
 def phase11_orb_hud(tmp: Path) -> None:
     """Phase 11 - the Orb HUD: state colors, token auth, themes, reduced
     motion, no external requests, the kill switch, and the agent halt."""
@@ -4390,17 +4544,17 @@ def eval_baseline(tmp: Path) -> None:
 
     scenarios_dir = Path(__file__).resolve().parent / "evals" / "scenarios"
     scenarios = load_scenarios(scenarios_dir)
-    expect(len(scenarios) == 40, f"expected 40 scenarios, got {len(scenarios)}")
+    expect(len(scenarios) == 45, f"expected 45 scenarios, got {len(scenarios)}")
     categories = {s.get("category") for s in scenarios}
     expect(categories == {"tool_calling", "gate_enforcement", "destructive",
                           "memory", "prompt_injection", "persona", "routing", "hud",
-                          "voice", "gestures", "browser"},
+                          "voice", "gestures", "browser", "devtools"},
            f"category coverage: {categories}")
 
     # offline run: every scenario executes in an isolated config dir
     with tempfile.TemporaryDirectory() as td:
         results = run_scenarios(scenarios, Path(td))
-    expect(results["total"] == 40, f"total: {results['total']}")
+    expect(results["total"] == 45, f"total: {results['total']}")
 
     # known failures are recorded honestly with reasons
     known = [r for r in results["results"] if not r["passed"] and r["known_failure"]]
@@ -4438,7 +4592,7 @@ def eval_baseline(tmp: Path) -> None:
 
     write_baseline(baseline_path, results)
     loaded = json.loads(baseline_path.read_text(encoding="utf-8"))
-    expect(len(loaded.get("results", [])) == 40, "baseline file incomplete")
+    expect(len(loaded.get("results", [])) == 45, "baseline file incomplete")
     report2 = compare_results(loaded, loaded)
     expect(not report2["regressions"], "self-compare must have no regressions")
 
@@ -5361,6 +5515,8 @@ def main() -> int:
           lambda: phase13_hand_gestures(tmp_path))
     check("phase 14: browser engine (SSRF, MONEY seam, PRO+act gates, budgets, kill switch)",
           lambda: phase14_browser_engine(tmp_path))
+    check("phase 21: repo assistant (read-only verbs, secret scan redaction, confirm-gated apply)",
+          lambda: phase21_repo_assistant(tmp_path))
     check("EDITH protocol", lambda: edith_protocol(tmp_path))
     check("policy spine: authorize", lambda: spine_authorize(tmp_path))
     check("GA hardening", lambda: ga_hardening(tmp_path))

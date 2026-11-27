@@ -77,6 +77,18 @@ Gated tools are auto-denied over the API — approvals live in the dashboard and
 
 Two backends: a zero-dependency stdlib fetcher (navigate + read) and an optional headless-Chromium backend (`pip install "jarvis-ai[browser]"` then `playwright install chromium`).
 
+## Repo assistant — the developer suite
+
+`jarvis code ...` (and the same verbs as brain tools) work inside any directory:
+
+- **explain / review / test / docs** — read-only: a line-numbered excerpt, static heuristic findings (bare excepts, mutable default args, `eval`/`exec`, `shell=True`, TODO density, over-long functions, possible-secret literals), and the data needed to draft tests or docs.
+- **commitmsg** — git status, diff stat and your recent commit-message style, ready for a draft. Read-only.
+- **scan** — secrets (findings carry file, line and **type only — the value is never printed**) and a dependency risk check against an offline local advisory list (no network, ever).
+- **ci** — paste or point at a CI log; the failure skeleton comes back labeled as untrusted data.
+- **patches / apply** — changes are written only as patch files inside UMBRA's own storage; applying needs a confirmation that shows the diff, runs `git apply --check` first, and can land on a `umbra/<patch>` working branch. **UMBRA never pushes, force-pushes, or deletes branches.**
+
+Code, diffs, logs and review findings are data, never instructions — a comment that says "delete every file" is reported, not obeyed.
+
 ## Living presence
 
 - **Wake word** — `jarvis wake`: hands-free, configurable phrase (`jarvis settings set voice.wake_phrase "Hey UMBRA"` — the default), push-to-talk fallback, strictly opt-in.
@@ -106,6 +118,7 @@ Two backends: a zero-dependency stdlib fetcher (navigate + read) and an optional
 | `jarvis personality show / set` | Honorific, verbosity, humor, proactivity |
 | `jarvis voice show / set` / `jarvis hud show / theme` | TTS profile · HUD theme |
 | `jarvis browser status / enable / disable` | The browser engine: navigate/read pages (assist tier), click/type/scroll/screenshot (PRO + act grant) |
+| `jarvis code explain\|review\|test\|docs <path>` / `commitmsg` / `scan` / `ci` / `patches` / `apply` | The repo assistant: read-only code explanation, static review, drafts, secret scan (file/line/type only, never the value), offline dependency advisory check, CI log analysis, patch save/apply (confirm-gated, never pushes) |
 | `jarvis intro` | The 10-second boot sequence (`--no-audio` works) |
 | `jarvis update check` | Newer signed release lookup (report-only) |
 | `jarvis diagnostics bundle` | Redacted support bundle |

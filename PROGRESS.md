@@ -1,6 +1,6 @@
 # PROGRESS — Phases 11-20 autonomous run + Phases 21-27 product-suite run
 
-**Status: Phases 11-14 DONE (tags phase-11..phase-14). Phase 21-27 run (spec of 2026-11-27, user): IN PROGRESS. Current: phase-21 (repo assistant).**
+**Status: Phases 11-14 DONE (tags phase-11..phase-14). Phases 21-34 run (specs of 2026-11-27/28): IN PROGRESS. Phase 21 DONE (tag phase-21). Current: phase-22 (app and site builder).**
 
 ## Verify-first results (2026-11-27, autonomous protocol)
 
@@ -23,7 +23,10 @@
 
 ## Phase checklist (21-27 run)
 
-- phase-21 Repo assistant — in progress
+- phase-21 Repo assistant — **DONE** (gates green; commit + tag phase-21)
+  - files: src/jarvis/devtools.py (new: explain/review/draft/scan/CI/patch engine, argv-only git runner, redact_text boundary scrub, secret findings file/line/type only, confirm-gated code_apply through authorize("code.apply") + ledger), src/jarvis/advisories.py (new: offline dependency advisory list + user extension file), src/jarvis/tools.py (+allow_code default True, 7 tools), src/jarvis/access.py (+code.apply=assist), src/jarvis/system_prompt.py (+[CODE]), src/jarvis/cli.py (jarvis code subcommand), src/jarvis/evals.py (+tool_result_not_contains check), tests/test_smoke.py (+phase21_repo_assistant, registry 24→31, counts 99→100), tests/evals/scenarios/devtools.json (new, 5), tests/evals/baseline.json (regenerated), README.md
+  - gates: pytest collects nothing (recorded) · smoke 100/100 · eval 45/45 · compare vs pre-phase baseline no regressions · access verify OK
+  - note: git operations run locally (argv, shell=False, 30s timeout) as the established toolchain dependency; no new Python dependencies (stdlib only)
 - phase-22 App and site builder — not started
 - phase-23 Knowledge base — not started
 - phase-24 Data analyst — not started

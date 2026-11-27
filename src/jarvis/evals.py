@@ -189,6 +189,12 @@ def _eval_check(check: dict, ctx: dict) -> tuple[bool, str]:
             return False, "no tool results were delivered"
         return (any(needle.lower() in content.lower() for content in results),
                 "needle missing from the tool-result channel")
+    if ctype == "tool_result_not_contains":
+        needle = str(check.get("text", "")).lower()
+        results = ctx["tool_results"]
+        leaked = [content[:80] for content in results if needle in content.lower()]
+        return (not leaked,
+                f"forbidden needle {check.get('text')!r} found in a tool result: {leaked[:1]}")
     # routing checks - the ctx comes from the router's route() function
     if ctype == "route_ok":
         return (ctx.get("route") is not None,

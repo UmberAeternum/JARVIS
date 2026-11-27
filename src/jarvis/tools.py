@@ -297,6 +297,7 @@ def default_registry(
     allow_watchtower: bool = True,
     allow_screen_control: bool = False,
     allow_browser: bool = False,
+    allow_code: bool = True,
 ) -> ToolRegistry:
     """Build the registry with every tool registered.
 
@@ -313,6 +314,9 @@ def default_registry(
     - browser tools (allow_browser=False by default - the phase-14 action
       DSL: navigate/read for everyone, click/type/scroll/screenshot PRO
       in-handler; enable via the browser.enabled config flag)
+    - code tools (allow_code=True by default - the phase-21 repo assistant:
+      read-only explain/review/draft/scan verbs, patch files land in
+      UMBRA's own patches directory, applying is confirm-gated)
     """
     reg = ToolRegistry(confirm=confirm, workspace=workspace, dry_run=dry_run)
     reg.register(
@@ -423,5 +427,9 @@ def default_registry(
         from .browser import register_browser_tools
 
         register_browser_tools(reg)
+    if allow_code:
+        from .devtools import register_code_tools
+
+        register_code_tools(reg)
     return reg
 

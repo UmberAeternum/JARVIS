@@ -568,6 +568,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "  hud         show | theme <minimal|hud|scanline> | serve | token rotate - the Orb HUD\n"
             "  gestures    status | vendor | enable | disable | calibrate <mult> - hand control (opt-in)\n"
             "  browser     status | enable | disable - web pages + app control (opt-in)\n"
+            "  code        explain|review|test|docs <path> | commitmsg | scan | ci | patches | apply - repo assistant\n"
             "  stop        the kill switch: halt all running actions (stop --clear to rearm)\n"
             "  intro       the 10-second boot sequence (--no-audio to skip speech)\n"
             "  api         token rotate | token show - the local API credential\n"
@@ -1193,6 +1194,67 @@ def _dispatch(argv: list[str] | None = None) -> int:
             console.print(f"[green]Browser engine:[/] {current.browser.enabled}")
             return 0
         console.print("usage: jarvis browser status | enable | disable")
+        return 1
+
+    if argv and argv[0] == "code":
+        # Phase 21 - the repo assistant. Read-only verbs by default; patches
+        # are saved to UMBRA's patches directory and applied only after a
+        # confirmation that shows the diff. Never pushes.
+        from . import devtools
+
+        sub = argv[1] if len(argv) > 1 else ""
+        rest = argv[2:]
+        workspace = Path.cwd()
+        if sub == "explain" and rest:
+            start = int(rest[1]) if len(rest) > 1 and rest[1].isdigit() else 1
+            end = int(rest[2]) if len(rest) > 2 and rest[2].isdigit() else 0
+            console.print(devtools.explain_excerpt(workspace, rest[0], start, end))
+            return 0
+        if sub == "review" and rest:
+            console.print(devtools.review_code(workspace, rest[0]))
+            return 0
+        if sub in ("test", "docs") and rest:
+            console.print(devtools.draft_data(workspace, sub, rest[0]))
+            return 0
+        if sub == "commitmsg":
+            console.print(devtools.draft_data(workspace, "commitmsg", ""))
+            return 0
+        if sub == "scan" and rest:
+            kind = "deps" if "--deps" in rest else "secrets"
+            target = rest[0]
+            console.print(devtools.secret_scan(workspace, target) if kind == "secrets"
+                          else devtools.dep_check(workspace, target))
+            return 0
+        if sub == "ci":
+            import sys as _sys
+
+            log = ""
+            if "--file" in rest:
+                idx = rest.index("--file")
+                if idx + 1 < len(rest):
+                    try:
+                        log = Path(rest[idx + 1]).read_text(encoding="utf-8", errors="replace")
+                    except OSError as exc:
+                        console.print(f"[red]could not read log: {exc}[/]")
+                        return 1
+            elif not _sys.stdin.isatty():
+                log = _sys.stdin.read()
+            if not log.strip():
+                console.print("usage: jarvis code ci --file <log> (or pipe the log on stdin)")
+                return 1
+            console.print(devtools.ci_analyze(log))
+            return 0
+        if sub == "patches":
+            console.print(devtools.list_patches())
+            return 0
+        if sub == "apply" and rest:
+            branch = "--branch" in rest
+            console.print(devtools.patch_apply(workspace, rest[0], branch=branch))
+            return 0
+        console.print(
+            "usage: jarvis code explain|review|test|docs <path> | commitmsg | "
+            "scan <target> [--deps] | ci --file <log> | patches | apply <patch> [--branch]"
+        )
         return 1
 
     if argv and argv[0] == "stop":
