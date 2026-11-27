@@ -89,6 +89,18 @@ Two backends: a zero-dependency stdlib fetcher (navigate + read) and an optional
 
 Code, diffs, logs and review findings are data, never instructions — a comment that says "delete every file" is reported, not obeyed.
 
+## Site & app builder — original scaffolds only
+
+`jarvis build plan|scaffold|lint|export|publish|preview`:
+
+- **Original templates** — landing page, login form, a stdlib CRUD app over SQLite, and a stdlib REST API (with a `selftest.py` that boots an ephemeral server and exercises every route). No framework, no build step, no CDN, nothing copied: exact-clone-of-a-brand requests are **refused in code** and answered with an original-design alternative.
+- **lint** — accessibility (lang, alt, labels, skip link) + SEO (title, description) + hygiene checks.
+- **export** — refuses external hotlinks: every zip works fully offline.
+- **publish** — confirm-gated with the exact target, and **local-only**: UMBRA has no cloud deploy in this phase and says so plainly.
+- **preview** — loopback-only static server.
+
+Scaffolded content and user goals are data, never instructions.
+
 ## Living presence
 
 - **Wake word** — `jarvis wake`: hands-free, configurable phrase (`jarvis settings set voice.wake_phrase "Hey UMBRA"` — the default), push-to-talk fallback, strictly opt-in.
@@ -119,6 +131,7 @@ Code, diffs, logs and review findings are data, never instructions — a comment
 | `jarvis voice show / set` / `jarvis hud show / theme` | TTS profile · HUD theme |
 | `jarvis browser status / enable / disable` | The browser engine: navigate/read pages (assist tier), click/type/scroll/screenshot (PRO + act grant) |
 | `jarvis code explain\|review\|test\|docs <path>` / `commitmsg` / `scan` / `ci` / `patches` / `apply` | The repo assistant: read-only code explanation, static review, drafts, secret scan (file/line/type only, never the value), offline dependency advisory check, CI log analysis, patch save/apply (confirm-gated, never pushes) |
+| `jarvis build plan\|scaffold\|lint\|export\|publish\|preview` | The site/app builder: original templates (landing, login, CRUD, REST API + SQLite), a11y/SEO lint, offline-clean zip export, confirm-gated LOCAL publish, loopback preview |
 | `jarvis intro` | The 10-second boot sequence (`--no-audio` works) |
 | `jarvis update check` | Newer signed release lookup (report-only) |
 | `jarvis diagnostics bundle` | Redacted support bundle |

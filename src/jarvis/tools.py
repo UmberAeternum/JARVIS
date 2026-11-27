@@ -298,6 +298,7 @@ def default_registry(
     allow_screen_control: bool = False,
     allow_browser: bool = False,
     allow_code: bool = True,
+    allow_build: bool = True,
 ) -> ToolRegistry:
     """Build the registry with every tool registered.
 
@@ -317,6 +318,9 @@ def default_registry(
     - code tools (allow_code=True by default - the phase-21 repo assistant:
       read-only explain/review/draft/scan verbs, patch files land in
       UMBRA's own patches directory, applying is confirm-gated)
+    - build tools (allow_build=True by default - the phase-22 site/app
+      builder: original templates, lint, offline-clean export, publish is
+      confirm-gated and local-only)
     """
     reg = ToolRegistry(confirm=confirm, workspace=workspace, dry_run=dry_run)
     reg.register(
@@ -431,5 +435,9 @@ def default_registry(
         from .devtools import register_code_tools
 
         register_code_tools(reg)
+    if allow_build:
+        from .builder import register_build_tools
+
+        register_build_tools(reg)
     return reg
 

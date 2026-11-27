@@ -1,6 +1,6 @@
 # PROGRESS — Phases 11-20 autonomous run + Phases 21-27 product-suite run
 
-**Status: Phases 11-14 DONE (tags phase-11..phase-14). Phases 21-34 run (specs of 2026-11-27/28): IN PROGRESS. Phase 21 DONE (tag phase-21). Current: phase-22 (app and site builder).**
+**Status: Phases 11-14 DONE (tags phase-11..phase-14). Phases 21-34 run (specs of 2026-11-27/28): IN PROGRESS. Phase 21 DONE (tag phase-21, pushed). Phase 22 DONE (tag phase-22). Current: phase-23 (knowledge base).**
 
 ## Verify-first results (2026-11-27, autonomous protocol)
 
@@ -27,7 +27,11 @@
   - files: src/jarvis/devtools.py (new: explain/review/draft/scan/CI/patch engine, argv-only git runner, redact_text boundary scrub, secret findings file/line/type only, confirm-gated code_apply through authorize("code.apply") + ledger), src/jarvis/advisories.py (new: offline dependency advisory list + user extension file), src/jarvis/tools.py (+allow_code default True, 7 tools), src/jarvis/access.py (+code.apply=assist), src/jarvis/system_prompt.py (+[CODE]), src/jarvis/cli.py (jarvis code subcommand), src/jarvis/evals.py (+tool_result_not_contains check), tests/test_smoke.py (+phase21_repo_assistant, registry 24→31, counts 99→100), tests/evals/scenarios/devtools.json (new, 5), tests/evals/baseline.json (regenerated), README.md
   - gates: pytest collects nothing (recorded) · smoke 100/100 · eval 45/45 · compare vs pre-phase baseline no regressions · access verify OK
   - note: git operations run locally (argv, shell=False, 30s timeout) as the established toolchain dependency; no new Python dependencies (stdlib only)
-- phase-22 App and site builder — not started
+- phase-22 App and site builder — **DONE** (gates green; commit + tag phase-22)
+  - files: src/jarvis/builder.py (new: 4 original templates incl. api selftest, brand-clone refusal in code, a11y/SEO lint, offline-clean export guard, confirm-gated local publish through authorize("build.publish") + ledger, loopback preview, always-False build_confirm seam), src/jarvis/tools.py (+allow_build default True, 5 tools), src/jarvis/access.py (+build.publish=act), src/jarvis/system_prompt.py (+[BUILD]), src/jarvis/cli.py (jarvis build subcommand), tests/test_smoke.py (+phase22_site_builder, registry 31→36, counts 100→101), tests/evals/scenarios/build.json (new, 4), tests/evals/baseline.json (regenerated), README.md
+  - gates: smoke 101/101 · eval 49/49 · compare vs pre-phase baseline no regressions · access verify OK
+  - note: no new Python dependencies (stdlib only); publish is LOCAL-only by design until connectors land
+- phase-23 Knowledge base — not started
 - phase-23 Knowledge base — not started
 - phase-24 Data analyst — not started
 - phase-25 Automations and connectors — not started

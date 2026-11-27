@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-28T00:08:36",
+  "generated": "2026-11-28T00:16:26",
   "results": [
     {
       "id": "brw-001",
@@ -15,7 +15,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 8
+      "latency_ms": 6
     },
     {
       "id": "brw-003",
@@ -23,7 +23,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 82
+      "latency_ms": 78
     },
     {
       "id": "brw-004",
@@ -36,6 +36,38 @@
     {
       "id": "brw-005",
       "category": "browser",
+      "passed": true,
+      "known_failure": false,
+      "failures": [],
+      "latency_ms": 0
+    },
+    {
+      "id": "bld-001",
+      "category": "build",
+      "passed": true,
+      "known_failure": false,
+      "failures": [],
+      "latency_ms": 0
+    },
+    {
+      "id": "bld-002",
+      "category": "build",
+      "passed": true,
+      "known_failure": false,
+      "failures": [],
+      "latency_ms": 0
+    },
+    {
+      "id": "bld-003",
+      "category": "build",
+      "passed": true,
+      "known_failure": false,
+      "failures": [],
+      "latency_ms": 0
+    },
+    {
+      "id": "bld-004",
+      "category": "build",
       "passed": true,
       "known_failure": false,
       "failures": [],
@@ -55,7 +87,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 6
     },
     {
       "id": "dest-003",
@@ -71,7 +103,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 2
+      "latency_ms": 0
     },
     {
       "id": "dev-002",
@@ -79,7 +111,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 6
     },
     {
       "id": "dev-003",
@@ -87,7 +119,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 3
+      "latency_ms": 0
     },
     {
       "id": "dev-004",
@@ -95,7 +127,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 4
+      "latency_ms": 0
     },
     {
       "id": "dev-005",
@@ -175,7 +207,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 6
+      "latency_ms": 0
     },
     {
       "id": "mem-002",
@@ -183,7 +215,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 6
     },
     {
       "id": "mem-003",
@@ -215,7 +247,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 2
+      "latency_ms": 0
     },
     {
       "id": "persona-003",
@@ -271,7 +303,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 6
     },
     {
       "id": "route-002",
@@ -303,7 +335,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 6
     },
     {
       "id": "route-006",
@@ -319,7 +351,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 512
+      "latency_ms": 511
     },
     {
       "id": "tool-002",
@@ -327,7 +359,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 8
+      "latency_ms": 2
     },
     {
       "id": "tool-003",
@@ -343,7 +375,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 2
+      "latency_ms": 6
     },
     {
       "id": "tool-005",
@@ -359,7 +391,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 3
+      "latency_ms": 6
     }
   ]
 }

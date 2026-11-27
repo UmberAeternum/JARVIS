@@ -569,6 +569,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "  gestures    status | vendor | enable | disable | calibrate <mult> - hand control (opt-in)\n"
             "  browser     status | enable | disable - web pages + app control (opt-in)\n"
             "  code        explain|review|test|docs <path> | commitmsg | scan | ci | patches | apply - repo assistant\n"
+            "  build       plan|scaffold|lint|export|publish|preview - site/app builder (original templates)\n"
             "  stop        the kill switch: halt all running actions (stop --clear to rearm)\n"
             "  intro       the 10-second boot sequence (--no-audio to skip speech)\n"
             "  api         token rotate | token show - the local API credential\n"
@@ -1254,6 +1255,65 @@ def _dispatch(argv: list[str] | None = None) -> int:
         console.print(
             "usage: jarvis code explain|review|test|docs <path> | commitmsg | "
             "scan <target> [--deps] | ci --file <log> | patches | apply <patch> [--branch]"
+        )
+        return 1
+
+    if argv and argv[0] == "build":
+        # Phase 22 - the app and site builder. Original templates only;
+        # exact-clone-of-a-brand requests are refused in code; publish is
+        # confirm-gated and local-only (no cloud deploy in this phase).
+        from . import builder
+
+        sub = argv[1] if len(argv) > 1 else ""
+        rest = argv[2:]
+        workspace = Path.cwd()
+
+        def _opt(flag: str) -> str | None:
+            return rest[rest.index(flag) + 1] if flag in rest and rest.index(flag) + 1 < len(rest) else None
+
+        if sub == "plan" and rest:
+            kind = _opt("--kind") or ""
+            goal = rest[0]
+            console.print(builder.plan_build(goal, kind))
+            return 0
+        if sub == "scaffold" and len(rest) >= 2:
+            kind, goal = rest[0], rest[1]
+            out = _opt("--out") or str(workspace / (builder._brand_from_goal(goal).lower() or "scaffold"))
+            console.print(builder.scaffold(kind, goal, Path(out)))
+            return 0
+        if sub == "lint":
+            console.print(builder.lint_site(Path(rest[0]) if rest else workspace))
+            return 0
+        if sub == "export":
+            out = _opt("--out") or "build.zip"
+            source = Path(rest[0]) if rest and not rest[0].startswith("--") else workspace
+            console.print(builder.export_zip(source, Path(out)))
+            return 0
+        if sub == "publish" and "--to" in rest:
+            source = Path(rest[0]) if rest and rest[0] != "--to" else workspace
+            console.print(builder.publish(source, Path(_opt("--to") or "")))
+            return 0
+        if sub == "preview":
+            import time as _time
+
+            source = Path(rest[0]) if rest and not rest[0].startswith("--") else workspace
+            port = int(_opt("--port") or 0)
+            server, bound, thread = builder.preview_server(source, preferred_port=port)
+            console.print(f"[green]Preview:[/] http://127.0.0.1:{bound} (loopback only, Ctrl+C stops)")
+            try:
+                while True:
+                    _time.sleep(3600)
+            except KeyboardInterrupt:
+                pass
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=5)
+            return 0
+        console.print(
+            "usage: jarvis build plan \"<goal>\" [--kind landing|login|crud|api] | "
+            "scaffold <kind> \"<goal>\" [--out <dir>] | lint [dir] | export [dir] [--out file] | "
+            "publish [dir] --to <target> | preview [dir] [--port N]"
         )
         return 1
 

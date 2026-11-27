@@ -68,6 +68,7 @@ SCOPE_TIER = {
     "browser.scroll": "act",
     "browser.screenshot": "act",
     "code.apply": "assist",  # phase 21: apply a reviewed patch (confirm-gated too)
+    "build.publish": "act",  # phase 22: publish a build (confirm-gated too)
     "inject.install": "install",
 }
 

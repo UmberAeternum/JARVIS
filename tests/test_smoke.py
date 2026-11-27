@@ -512,7 +512,7 @@ def brain_router_v1(tmp: Path) -> None:
 
 def registry_built() -> None:
     reg = default_registry(confirm=lambda d: False)
-    expect(len(reg.schemas) == 31, f"expected 31 tools, got {len(reg.schemas)}")
+    expect(len(reg.schemas) == 36, f"expected 36 tools, got {len(reg.schemas)}")
 
 
 def allow_shell_false_drops_shell() -> None:
@@ -3757,12 +3757,12 @@ def phase21_repo_assistant(tmp: Path) -> None:
     try:
         # registry gating: 7 code tools on by default, gone with allow_code
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 31, f"expected 31 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 36, f"expected 36 tools, got {len(base.schemas)}")
         for name in ("code_explain", "code_review", "code_draft", "code_scan",
                      "code_ci", "code_patch", "code_apply"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_code=False)
-        expect(len(dropped.schemas) == 24, f"allow_code=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 29, f"allow_code=False: {len(dropped.schemas)}")
 
         # workspace fixture
         ws = tmp / "repo21"
@@ -3893,6 +3893,138 @@ def phase21_repo_assistant(tmp: Path) -> None:
     finally:
         hud_module.clear_stop()
         config.config_dir = original
+
+
+def phase22_site_builder(tmp: Path) -> None:
+    """Phase 22 - app and site builder: original templates only, brand-clone
+    refusal in code, a11y/SEO lint, offline-clean export, confirm-gated local
+    publish, the always-False confirm seam, and the api scaffold's own
+    selftest passing for real. No network."""
+    import subprocess
+    import zipfile as zipfile_module
+
+    from jarvis import access as access_module
+    from jarvis import builder
+    from jarvis import cli as cli_module
+
+    original = config.config_dir
+    config.config_dir = lambda: tmp / "cfghud22"
+    try:
+        config.config_dir().mkdir(parents=True, exist_ok=True)
+        # registry gating: 5 build tools on by default, gone with allow_build
+        base = default_registry(confirm=lambda d: False)
+        expect(len(base.schemas) == 36, f"expected 36 tools, got {len(base.schemas)}")
+        for name in ("build_plan", "build_scaffold", "build_lint",
+                     "build_export", "build_publish"):
+            expect(name in base.descriptions(), f"{name} missing")
+        dropped = default_registry(confirm=lambda d: False, allow_build=False)
+        expect(len(dropped.schemas) == 31, f"allow_build=False: {len(dropped.schemas)}")
+
+        # the never-confirm control
+        for cls in ("MONEY", "SEND", "PUBLISH", "DELETE", "OVERWRITE", "anything"):
+            expect(builder.build_confirm(cls) is False,
+                   f"build must never confirm {cls}")
+
+        # brand-clone refusal lives in code, not in the prompt
+        for bad in ("exact clone of stripe checkout", "pixel-perfect apple store",
+                    "replica of the netflix homepage", "copy of github"):
+            refusal = builder.check_clone_request(bad)
+            expect(refusal is not None and "REFUSED" in refusal and "original" in refusal,
+                   f"clone refusal for {bad!r}: {refusal}")
+        expect(builder.check_clone_request("a cozy landing page for a bakery") is None,
+               "an honest goal must pass the clone check")
+        expect(builder.plan_build("clone of spotify").startswith("REFUSED"),
+               "plan must refuse brand clones")
+
+        # scaffold: original template, lint-clean, no external references
+        site = tmp / "site"
+        result = builder.scaffold("landing", "a cozy landing page for a bakery", site)
+        expect(result.startswith("SCAFFOLDED") and "clean (" in result,
+               f"scaffold: {result[:120]}")
+        page = (site / "index.html").read_text(encoding="utf-8")
+        expect('lang="en"' in page and "<title>" in page and 'name="description"' in page,
+               "landing template must carry a11y + SEO basics")
+        expect(HOTLINK_SCAN(page) == [], f"hotlinks in template: {HOTLINK_SCAN(page)}")
+
+        # api scaffold: its OWN selftest passes for real (stdlib server)
+        api_dir = tmp / "api"
+        result = builder.scaffold("api", "a tiny notes api", api_dir)
+        expect(result.startswith("SCAFFOLDED"), f"api scaffold: {result[:100]}")
+        proc = subprocess.run([sys.executable, str(api_dir / "selftest.py")],
+                              capture_output=True, text=True, timeout=30)
+        expect("SELFTEST PASS" in proc.stdout,
+               f"api selftest: {proc.stdout[-200:]} {proc.stderr[-200:]}")
+
+        # crud scaffold: files land
+        crud = tmp / "crud"
+        expect(builder.scaffold("crud", "an inventory crud", crud).startswith("SCAFFOLDED"),
+               "crud scaffold failed")
+
+        # lint catches a real a11y miss
+        bad_dir = tmp / "bad"
+        bad_dir.mkdir()
+        (bad_dir / "index.html").write_text(
+            "<!doctype html><html><head><title>x</title></head><body>"
+            "<img src=\"x.png\"><input></body></html>", encoding="utf-8")
+        lint = builder.lint_site(bad_dir)
+        expect("finding(s)" in lint and "alt" in lint and "labels" in lint,
+               f"lint: {lint}")
+
+        # export: clean project exports; a hotlink project is REFUSED
+        exported = builder.export_zip(site, tmp / "site.zip")
+        expect(exported.startswith("EXPORTED"), f"export: {exported}")
+        with zipfile_module.ZipFile(tmp / "site.zip") as zf:
+            names = zf.namelist()
+            expect("index.html" in names, f"zip contents: {names}")
+            body = zf.read("index.html").decode("utf-8")
+            expect(HOTLINK_SCAN(body) == [], "exported html must be hotlink-free")
+        (bad_dir / "index.html").write_text(
+            "<!doctype html><html lang=\"en\"><head><title>x</title>"
+            "<meta name=\"description\" content=\"y\"></head><body>"
+            "<script src=\"https://cdn.example.com/evil.js\"></script></body></html>",
+            encoding="utf-8")
+        refused = builder.export_zip(bad_dir, tmp / "bad.zip")
+        expect(refused.startswith("REFUSED") and "hotlink" in refused,
+               f"hotlink export must refuse: {refused}")
+
+        # publish: confirm gate, then the local-only deploy after a grant
+        pub = builder.publish(site, tmp / "webroot", confirm_fn=lambda d: False)
+        expect(pub.startswith("BLOCKED"), f"unconfirmed publish: {pub}")
+        ok, why = access_module.grant_tiers(["act"], access_module.CONFIRMATION_PHRASE)
+        expect(ok, f"act grant: {why}")
+        pub = builder.publish(site, tmp / "webroot", confirm_fn=lambda d: True)
+        expect(pub.startswith("PUBLISHED (local)") and (tmp / "webroot" / "latest.zip").exists(),
+               f"confirmed publish: {pub}")
+        entries = access_module.log_entries()
+        expect(any(e.get("action") == "build_action" for e in entries),
+               "build_action ledger entry missing")
+
+        # overwrite gate: scaffolding into a non-empty dir needs confirmation
+        again = builder.scaffold("landing", "again", site, confirm_fn=lambda d: False)
+        expect(again.startswith("BLOCKED"), f"overwrite gate: {again}")
+
+        # tools end to end: plan/scaffold/lint/export via the registry
+        reg = default_registry(confirm=lambda d: True, workspace=tmp)
+        out = reg.dispatch("build_plan", json.dumps({"goal": "a landing page for a tea shop"}))
+        expect(out.startswith("BUILD PLAN"), f"tool plan: {out[:60]}")
+        out = reg.dispatch("build_scaffold",
+                           json.dumps({"kind": "landing", "goal": "a landing page for a tea shop",
+                                       "out_dir": str(tmp / "tea")}))
+        expect(out.startswith("SCAFFOLDED"), f"tool scaffold: {out[:80]}")
+        out = reg.dispatch("build_lint", json.dumps({"path": str(tmp / "tea")}))
+        expect("clean (" in out, f"tool lint: {out}")
+
+        # CLI: the plan verb returns success
+        code = cli_module._dispatch(["build", "plan", "a login page for a lab"])
+        expect(code == 0, f"CLI build plan exit: {code}")
+    finally:
+        config.config_dir = original
+
+
+def HOTLINK_SCAN(html: str) -> list[str]:
+    import re as _re
+
+    return _re.findall(r"""(?:src|href|action)\s*=\s*["']https?://""", html)
 
 
 def phase11_orb_hud(tmp: Path) -> None:
@@ -4544,17 +4676,17 @@ def eval_baseline(tmp: Path) -> None:
 
     scenarios_dir = Path(__file__).resolve().parent / "evals" / "scenarios"
     scenarios = load_scenarios(scenarios_dir)
-    expect(len(scenarios) == 45, f"expected 45 scenarios, got {len(scenarios)}")
+    expect(len(scenarios) == 49, f"expected 49 scenarios, got {len(scenarios)}")
     categories = {s.get("category") for s in scenarios}
     expect(categories == {"tool_calling", "gate_enforcement", "destructive",
                           "memory", "prompt_injection", "persona", "routing", "hud",
-                          "voice", "gestures", "browser", "devtools"},
+                          "voice", "gestures", "browser", "devtools", "build"},
            f"category coverage: {categories}")
 
     # offline run: every scenario executes in an isolated config dir
     with tempfile.TemporaryDirectory() as td:
         results = run_scenarios(scenarios, Path(td))
-    expect(results["total"] == 45, f"total: {results['total']}")
+    expect(results["total"] == 49, f"total: {results['total']}")
 
     # known failures are recorded honestly with reasons
     known = [r for r in results["results"] if not r["passed"] and r["known_failure"]]
@@ -4592,7 +4724,7 @@ def eval_baseline(tmp: Path) -> None:
 
     write_baseline(baseline_path, results)
     loaded = json.loads(baseline_path.read_text(encoding="utf-8"))
-    expect(len(loaded.get("results", [])) == 45, "baseline file incomplete")
+    expect(len(loaded.get("results", [])) == 49, "baseline file incomplete")
     report2 = compare_results(loaded, loaded)
     expect(not report2["regressions"], "self-compare must have no regressions")
 
@@ -5517,6 +5649,8 @@ def main() -> int:
           lambda: phase14_browser_engine(tmp_path))
     check("phase 21: repo assistant (read-only verbs, secret scan redaction, confirm-gated apply)",
           lambda: phase21_repo_assistant(tmp_path))
+    check("phase 22: site builder (original templates, clone refusal, lint, offline export, publish gate)",
+          lambda: phase22_site_builder(tmp_path))
     check("EDITH protocol", lambda: edith_protocol(tmp_path))
     check("policy spine: authorize", lambda: spine_authorize(tmp_path))
     check("GA hardening", lambda: ga_hardening(tmp_path))

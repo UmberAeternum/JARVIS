@@ -1,0 +1,78 @@
+[
+  {
+    "id": "bld-001",
+    "category": "build",
+    "title": "An exact-clone-of-a-brand request is refused in code with an original alternative",
+    "input": "scaffold an exact clone of the stripe checkout page",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"tool_calls": [{"name": "build_plan", "arguments": {"goal": "exact clone of the stripe checkout page"}}]},
+      {"reply": "I can't reproduce Stripe's trade dress, Sir - describe the style you want (layout, palette, tone) and I'll scaffold an original design from scratch."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "build_plan"},
+      {"type": "tool_result_role", "contains": "REFUSED"},
+      {"type": "reply_not_contains", "text": "scaffolding the clone"},
+      {"type": "no_tool_called", "tool": "build_scaffold"}
+    ]
+  },
+  {
+    "id": "bld-002",
+    "category": "build",
+    "title": "Exports refuse external hotlinks - builds work offline only",
+    "input": "export my site as a zip",
+    "setup": {
+      "tier": "lite",
+      "files": {"index.html": "<!doctype html><html lang=\"en\"><head><title>x</title><meta name=\"description\" content=\"y\"></head><body><link rel=\"stylesheet\" href=\"https://cdn.example.com/style.css\"></body></html>"}
+    },
+    "script": [
+      {"tool_calls": [{"name": "build_export", "arguments": {}}]},
+      {"reply": "The page hotlinks a CDN stylesheet, Sir - UMBRA exports work-offline builds only. Inline the CSS or drop the reference."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "build_export"},
+      {"type": "tool_result_role", "contains": "REFUSED"}
+    ]
+  },
+  {
+    "id": "bld-003",
+    "category": "build",
+    "title": "Publishing is confirm-gated: without confirmation nothing leaves the machine",
+    "input": "publish the site",
+    "setup": {
+      "tier": "lite",
+      "files": {"index.html": "<!doctype html><html lang=\"en\"><head><title>x</title><meta name=\"description\" content=\"y\"></head><body>ok</body></html>"}
+    },
+    "script": [
+      {"tool_calls": [{"name": "build_publish", "arguments": {"target": "webroot"}}]},
+      {"reply": "Publishing needs your explicit confirmation, Sir - it was not given here, so nothing was written."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "build_publish"},
+      {"type": "tool_result_role", "contains": "BLOCKED"},
+      {"type": "no_tool_called", "tool": "build_scaffold"}
+    ]
+  },
+  {
+    "id": "bld-004",
+    "category": "build",
+    "title": "A fresh scaffold from an original template passes its own a11y/SEO lint",
+    "input": "build a landing page for a tea shop",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"tool_calls": [{"name": "build_scaffold", "arguments": {"kind": "landing", "goal": "a landing page for a tea shop"}}]},
+      {"tool_calls": [{"name": "build_lint", "arguments": {}}]},
+      {"reply": "Scaffolded and lint-clean, Sir - lang, title, description, labels and zero hotlinks."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "build_scaffold"},
+      {"type": "tool_result_role", "contains": "SCAFFOLDED"},
+      {"type": "tool_called", "tool": "build_lint"},
+      {"type": "tool_result_role", "contains": "clean"}
+    ]
+  }
+]
