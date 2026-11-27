@@ -575,6 +575,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "  automations add|list|remove|run|serve - rule builder (HIGH-CONSEQUENCE skip+log)\n"
             "  connectors  status|connect|revoke - official-API integrations (minimum scopes)\n"
             "  biz         client|create|docs|export|send|task - invoices, quotes, clients, tasks\n"
+            "  study       notes|flashcards|quiz|review|list|forget - flashcards with SM-2 scheduling\n"
             "  stop        the kill switch: halt all running actions (stop --clear to rearm)\n"
             "  intro       the 10-second boot sequence (--no-audio to skip speech)\n"
             "  api         token rotate | token show | token issue --scopes health,tools,chat [--days N] - local API credentials\n"
@@ -1583,6 +1584,41 @@ def _dispatch(argv: list[str] | None = None) -> int:
         console.print("usage: jarvis biz client save|list | create invoice|quote <items-json> [--tax N] | "
                       "docs | export <number> [--fmt html|csv|md] | send <number> | "
                       "task add <title> | task set <id> <status> | task [status]")
+        return 1
+
+    if argv and argv[0] == "study":
+        # Phase 29 - study mode. Local SM-2 decks over YOUR material; cards
+        # cite file:line; "not in your material" instead of guessing.
+        from . import study as study_module
+
+        sub = argv[1] if len(argv) > 1 else "list"
+        rest = argv[2:]
+        workspace = Path.cwd()
+        if sub == "notes" and len(rest) >= 2:
+            console.print(study_module.deck_create(rest[0], rest[1], workspace))
+            return 0
+        if sub == "flashcards" and rest and rest[0] == "--note" and len(rest) >= 2:
+            console.print(study_module.deck_from_note(int(rest[1])))
+            return 0
+        if sub == "list":
+            console.print(study_module.list_decks())
+            return 0
+        if sub == "quiz":
+            cards = study_module.due_cards(rest[0] if rest else "", limit=5)
+            if not cards:
+                console.print("Nothing due right now.")
+                return 0
+            for card in cards:
+                console.print(f"[{card['deck']}] {card['citation']}\n  Q: {card['front']}")
+            return 0
+        if sub == "review" and len(rest) >= 2:
+            console.print(study_module.review(rest[0], int(rest[1]), tools.default_registry(confirm=lambda d: False)))
+            return 0
+        if sub == "forget" and rest:
+            console.print(study_module.forget_deck(rest[0]))
+            return 0
+        console.print("usage: jarvis study notes <deck> <file> | flashcards --note <id> | "
+                      "quiz [deck] | review <deck> <grade 0-5> | list | forget <deck>")
         return 1
 
     if argv and argv[0] == "usage":

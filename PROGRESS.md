@@ -58,6 +58,10 @@
   - files: src/jarvis/biz.py (new: sqlite biz store (clients/documents/doc_items/tasks), Decimal totals ROUND_HALF_UP quantized to cents, per-type-per-year UNIQUE numbering INV/QUO-YYYY-NNNN, HTML/CSV/MD exports with formula-injection neutralization + no-advice notice, SEND-gated send draft (registry confirm + authorize biz.send act tier + ledger; transport manual in this phase, stated), task board todo/doing/done), src/jarvis/tools.py (+allow_biz default True, 4 tools), src/jarvis/cli.py (jarvis biz client|create|docs|export|send|task), tests/test_smoke.py (+phase28_biz_suite, registry 52→56, counts 106→107), tests/evals/scenarios/biz.json (new, 5), tests/evals/baseline.json (regenerated)
   - gates: smoke 107/107 · eval 72/72 · compare vs pre-phase baseline no regressions · access verify OK
   - note: PDF export deferred (needs a rendering dependency; HTML is print-ready); mail transport arrives with connectors-era work
+- phase-29 Study and learning mode — **DONE** (gates green; commit + tag phase-29)
+  - files: src/jarvis/study.py (new: study.db (decks/cards/progress), pure SM-2 scheduler (easiness floor 1.3, reset on failures) tested with exact transitions, deck creation from workspace files (term-definition + markdown heading pairs, file:line citations, 500KB cap, traversal-guarded) or memory notes, review/grade flow, confirm-gated forget with zero residue, injection-in-notes stays data), src/jarvis/tools.py (+allow_study default True, 4 tools), src/jarvis/cli.py (jarvis study notes|flashcards|quiz|review|list|forget), tests/test_smoke.py (+phase29_study_mode, registry 56→60, counts 107→108), tests/evals/scenarios/study.json (new, 5), tests/evals/baseline.json (regenerated)
+  - gates: smoke 108/108 · eval 77/77 · compare vs pre-phase baseline no regressions · access verify OK
+  - note: quiz/plan are brain-side compositions over the cited retrieval (the [STUDY] guidance arrives with the system-prompt pass of a later phase); embeddings-based card generation deferred
 
 ## TODOs for the user
 

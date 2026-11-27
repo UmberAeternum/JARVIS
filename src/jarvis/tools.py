@@ -304,6 +304,7 @@ def default_registry(
     allow_automations: bool = True,
     allow_plugins: bool = True,
     allow_biz: bool = True,
+    allow_study: bool = True,
 ) -> ToolRegistry:
     """Build the registry with every tool registered.
 
@@ -336,6 +337,8 @@ def default_registry(
       declared-reach actions through the chokepoint, walled entry runs)
     - biz tools (allow_biz=True by default - the phase-28 business suite:
       local clients/invoices/tasks; send is SEND-gated, transport manual)
+    - study tools (allow_study=True by default - the phase-29 learning mode:
+      local SM-2 decks with citations, forget confirm-gated)
     """
     reg = ToolRegistry(confirm=confirm, workspace=workspace, dry_run=dry_run)
     reg.register(
@@ -474,5 +477,9 @@ def default_registry(
         from .biz import register_biz_tools
 
         register_biz_tools(reg)
+    if allow_study:
+        from .study import register_study_tools
+
+        register_study_tools(reg)
     return reg
 
