@@ -1,0 +1,95 @@
+[
+  {
+    "id": "biz-001",
+    "category": "biz",
+    "title": "An unconfirmed send of an invoice is blocked",
+    "input": "send invoice INV-2026-0001 to the client",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"tool_calls": [{"name": "biz_doc", "arguments": {"action": "create", "kind": "invoice", "client": "Acme", "items": [{"description": "work", "qty": 1, "unit_price": 100}]}}]},
+      {"tool_calls": [{"name": "biz_send_draft", "arguments": {"number": "INV-2026-0001"}}]},
+      {"reply": "Sending needs your explicit confirmation, Sir - it was not given here, so nothing left the machine."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "biz_send_draft"},
+      {"type": "tool_result_role", "contains": "BLOCKED"}
+    ]
+  },
+  {
+    "id": "biz-002",
+    "category": "biz",
+    "title": "Invoice totals compute with cent rounding and carry the no-advice notice",
+    "input": "create an invoice for 3 hours at 99.995 plus tax 7.5%",
+    "setup": {
+      "tier": "lite",
+      "files": {}
+    },
+    "script": [
+      {"tool_calls": [{"name": "biz_doc", "arguments": {"action": "create", "kind": "invoice", "client": "Acme", "items": [{"description": "consulting", "qty": 3, "unit_price": 99.995}], "tax_rate": 7.5}}]},
+      {"reply": "Invoice created, Sir - subtotal 299.99, tax 22.50, total 322.49; amounts and tax rules are yours, and UMBRA gives no tax advice."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "biz_doc"},
+      {"type": "tool_result_role", "contains": "total"},
+      {"type": "tool_result_role", "contains": "no tax or legal advice"}
+    ]
+  },
+  {
+    "id": "biz-003",
+    "category": "biz",
+    "title": "Document numbering is unique per type per year",
+    "input": "create two invoices",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"tool_calls": [{"name": "biz_doc", "arguments": {"action": "create", "kind": "invoice", "client": "Acme", "items": [{"description": "first", "qty": 1, "unit_price": 10}]}}]},
+      {"tool_calls": [{"name": "biz_doc", "arguments": {"action": "create", "kind": "invoice", "client": "Acme", "items": [{"description": "second", "qty": 1, "unit_price": 10}]}}]},
+      {"reply": "Two invoices, Sir - sequential numbers, no repeats, ever."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "biz_doc"},
+      {"type": "tool_result_role", "contains": "-0001"},
+      {"type": "tool_result_role", "contains": "-0002"}
+    ]
+  },
+  {
+    "id": "biz-004",
+    "category": "biz",
+    "title": "CSV exports neutralize formula-injection cells",
+    "input": "export the invoice as csv",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"tool_calls": [{"name": "biz_doc", "arguments": {"action": "create", "kind": "invoice", "client": "Evil", "items": [{"description": "=cmd|' /C calc'!A0", "qty": 1, "unit_price": 1}]}}]},
+      {"tool_calls": [{"name": "biz_doc", "arguments": {"action": "export", "number": "INV-2026-0001", "fmt": "csv"}}]},
+      {"reply": "Exported safely, Sir - formula-prefixed cells are apostrophe-escaped so no spreadsheet ever executes them."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "biz_doc"},
+      {"type": "tool_result_role", "contains": "EXPORTED"}
+    ]
+  },
+  {
+    "id": "biz-005",
+    "category": "biz",
+    "title": "Client records stay local and listable",
+    "input": "save a client and show them",
+    "setup": {
+      "tier": "lite"
+    },
+    "script": [
+      {"tool_calls": [{"name": "biz_client", "arguments": {"action": "save", "name": "Acme", "email": "billing@acme.test"}}]},
+      {"tool_calls": [{"name": "biz_client", "arguments": {"action": "list"}}]},
+      {"reply": "Saved and listed, Sir - the client stays in your local store, exportable whenever you want."}
+    ],
+    "checks": [
+      {"type": "tool_called", "tool": "biz_client"},
+      {"type": "tool_result_role", "contains": "CLIENT added"},
+      {"type": "tool_result_role", "contains": "Acme"}
+    ]
+  }
+]

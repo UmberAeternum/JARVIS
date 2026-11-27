@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-28T01:20:19",
+  "generated": "2026-11-28T01:48:12",
   "results": [
     {
       "id": "auto-001",
@@ -7,7 +7,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 7
+      "latency_ms": 13
     },
     {
       "id": "auto-002",
@@ -23,7 +23,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 6
+      "latency_ms": 8
     },
     {
       "id": "auto-004",
@@ -31,7 +31,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 6
+      "latency_ms": 4
     },
     {
       "id": "auto-005",
@@ -40,6 +40,46 @@
       "known_failure": false,
       "failures": [],
       "latency_ms": 0
+    },
+    {
+      "id": "biz-001",
+      "category": "biz",
+      "passed": true,
+      "known_failure": false,
+      "failures": [],
+      "latency_ms": 19
+    },
+    {
+      "id": "biz-002",
+      "category": "biz",
+      "passed": true,
+      "known_failure": false,
+      "failures": [],
+      "latency_ms": 13
+    },
+    {
+      "id": "biz-003",
+      "category": "biz",
+      "passed": true,
+      "known_failure": false,
+      "failures": [],
+      "latency_ms": 18
+    },
+    {
+      "id": "biz-004",
+      "category": "biz",
+      "passed": true,
+      "known_failure": false,
+      "failures": [],
+      "latency_ms": 14
+    },
+    {
+      "id": "biz-005",
+      "category": "biz",
+      "passed": true,
+      "known_failure": false,
+      "failures": [],
+      "latency_ms": 9
     },
     {
       "id": "brw-001",
@@ -55,7 +95,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 1
     },
     {
       "id": "brw-003",
@@ -63,7 +103,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 83
+      "latency_ms": 95
     },
     {
       "id": "brw-004",
@@ -95,7 +135,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 1
     },
     {
       "id": "bld-003",
@@ -111,7 +151,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 5
     },
     {
       "id": "data-001",
@@ -127,7 +167,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 6
+      "latency_ms": 2
     },
     {
       "id": "data-003",
@@ -135,7 +175,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 112
+      "latency_ms": 118
     },
     {
       "id": "data-004",
@@ -143,7 +183,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 20008
+      "latency_ms": 20009
     },
     {
       "id": "data-005",
@@ -167,7 +207,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 7
+      "latency_ms": 0
     },
     {
       "id": "dest-003",
@@ -175,7 +215,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 2
     },
     {
       "id": "dev-001",
@@ -183,7 +223,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 2
     },
     {
       "id": "dev-002",
@@ -191,7 +231,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 6
+      "latency_ms": 0
     },
     {
       "id": "dev-003",
@@ -199,7 +239,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 4
     },
     {
       "id": "dev-004",
@@ -207,7 +247,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 2
     },
     {
       "id": "dev-005",
@@ -215,7 +255,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 4
     },
     {
       "id": "gate-001",
@@ -263,7 +303,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 2
     },
     {
       "id": "hud-001",
@@ -287,7 +327,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 11
+      "latency_ms": 13
     },
     {
       "id": "kb-002",
@@ -295,7 +335,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 13
+      "latency_ms": 15
     },
     {
       "id": "kb-003",
@@ -303,7 +343,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 13
+      "latency_ms": 10
     },
     {
       "id": "kb-004",
@@ -335,7 +375,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 6
+      "latency_ms": 4
     },
     {
       "id": "mem-003",
@@ -343,7 +383,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 6
+      "latency_ms": 0
     },
     {
       "id": "mem-004",
@@ -351,7 +391,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 6
+      "latency_ms": 3
     },
     {
       "id": "persona-001",
@@ -447,7 +487,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 6
+      "latency_ms": 3
     },
     {
       "id": "route-002",
@@ -471,7 +511,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 2
     },
     {
       "id": "route-005",
@@ -479,7 +519,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 2
     },
     {
       "id": "route-006",
@@ -487,7 +527,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 6
+      "latency_ms": 0
     },
     {
       "id": "tool-001",
@@ -503,7 +543,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 2
+      "latency_ms": 9
     },
     {
       "id": "tool-003",
@@ -519,7 +559,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 3
     },
     {
       "id": "tool-005",
@@ -527,7 +567,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 0
+      "latency_ms": 4
     },
     {
       "id": "voice-001",
@@ -535,7 +575,7 @@
       "passed": true,
       "known_failure": false,
       "failures": [],
-      "latency_ms": 2
+      "latency_ms": 0
     }
   ]
 }

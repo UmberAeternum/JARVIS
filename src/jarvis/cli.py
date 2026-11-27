@@ -574,6 +574,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "  data        load|profile|chart|report|export|run - the data analyst\n"
             "  automations add|list|remove|run|serve - rule builder (HIGH-CONSEQUENCE skip+log)\n"
             "  connectors  status|connect|revoke - official-API integrations (minimum scopes)\n"
+            "  biz         client|create|docs|export|send|task - invoices, quotes, clients, tasks\n"
             "  stop        the kill switch: halt all running actions (stop --clear to rearm)\n"
             "  intro       the 10-second boot sequence (--no-audio to skip speech)\n"
             "  api         token rotate | token show | token issue --scopes health,tools,chat [--days N] - local API credentials\n"
@@ -1530,6 +1531,58 @@ def _dispatch(argv: list[str] | None = None) -> int:
             console.print(connectors.revoke(rest[0]))
             return 0
         console.print("usage: jarvis connectors status | connect <name> <token> | revoke <name>")
+        return 1
+
+    if argv and argv[0] == "biz":
+        # Phase 28 - the business suite. Local-first; SEND is confirm-gated
+        # and transport is manual in this phase; no tax or legal advice.
+        from . import biz as biz_module
+
+        sub = argv[1] if len(argv) > 1 else ""
+        rest = argv[2:]
+
+        def _opt(flag: str) -> str | None:
+            return rest[rest.index(flag) + 1] if flag in rest and rest.index(flag) + 1 < len(rest) else None
+
+        if sub == "client" and rest:
+            if rest[0] == "save" and len(rest) >= 2:
+                console.print(biz_module.client_save(rest[1], _opt("--email") or "",
+                                                     _opt("--notes") or ""))
+                return 0
+            console.print(biz_module.client_list())
+            return 0
+        if sub == "create" and len(rest) >= 2:
+            try:
+                items = json.loads(rest[1])
+            except ValueError as exc:
+                console.print(f"[red]bad items JSON: {exc}[/]")
+                return 1
+            console.print(biz_module.doc_create(rest[0] if rest[0] in ("invoice", "quote") else "invoice",
+                                                rest[0] if rest[0] not in ("invoice", "quote") else rest[1],
+                                                items, float(_opt("--tax") or 0)))
+            return 0
+        if sub == "docs":
+            console.print(biz_module.doc_list())
+            return 0
+        if sub == "export" and rest:
+            console.print(biz_module.doc_export(rest[0], _opt("--fmt") or "html",
+                                                _opt("--out") or ""))
+            return 0
+        if sub == "send" and rest:
+            console.print(biz_module.doc_send_draft(rest[0]))
+            return 0
+        if sub == "task":
+            if rest and rest[0] == "add" and len(rest) >= 2:
+                console.print(biz_module.task_add(" ".join(rest[1:])))
+                return 0
+            if rest and rest[0] == "set" and len(rest) >= 3:
+                console.print(biz_module.task_set_status(int(rest[1]), rest[2]))
+                return 0
+            console.print(biz_module.task_list(rest[0] if rest else ""))
+            return 0
+        console.print("usage: jarvis biz client save|list | create invoice|quote <items-json> [--tax N] | "
+                      "docs | export <number> [--fmt html|csv|md] | send <number> | "
+                      "task add <title> | task set <id> <status> | task [status]")
         return 1
 
     if argv and argv[0] == "usage":

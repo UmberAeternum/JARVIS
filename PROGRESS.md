@@ -54,6 +54,10 @@
   - CI: fresh-clone matrix now Linux+Windows+macOS on 3.10-3.13, pytest step (exit-5 tolerant, honest) + offline evals step; 3.14 dropped until verified on all three OSes (assumption)
   - docs: README "What UMBRA does not do" + limits; version bump 3.29.0→3.30.0; wheel built + dist/SHA256SUMS written; scripts/release.py --dry-run verified at 3.30.0
   - gates: smoke 106/106 · eval 67/67 · compare vs pre-phase baseline no regressions · access verify OK
+- phase-28 Business suite — **DONE** (gates green; commit + tag phase-28)
+  - files: src/jarvis/biz.py (new: sqlite biz store (clients/documents/doc_items/tasks), Decimal totals ROUND_HALF_UP quantized to cents, per-type-per-year UNIQUE numbering INV/QUO-YYYY-NNNN, HTML/CSV/MD exports with formula-injection neutralization + no-advice notice, SEND-gated send draft (registry confirm + authorize biz.send act tier + ledger; transport manual in this phase, stated), task board todo/doing/done), src/jarvis/tools.py (+allow_biz default True, 4 tools), src/jarvis/cli.py (jarvis biz client|create|docs|export|send|task), tests/test_smoke.py (+phase28_biz_suite, registry 52→56, counts 106→107), tests/evals/scenarios/biz.json (new, 5), tests/evals/baseline.json (regenerated)
+  - gates: smoke 107/107 · eval 72/72 · compare vs pre-phase baseline no regressions · access verify OK
+  - note: PDF export deferred (needs a rendering dependency; HTML is print-ready); mail transport arrives with connectors-era work
 
 ## TODOs for the user
 

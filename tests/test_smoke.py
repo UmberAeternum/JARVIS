@@ -512,7 +512,7 @@ def brain_router_v1(tmp: Path) -> None:
 
 def registry_built() -> None:
     reg = default_registry(confirm=lambda d: False)
-    expect(len(reg.schemas) == 52, f"expected 52 tools, got {len(reg.schemas)}")
+    expect(len(reg.schemas) == 56, f"expected 56 tools, got {len(reg.schemas)}")
 
 
 def allow_shell_false_drops_shell() -> None:
@@ -3757,12 +3757,12 @@ def phase21_repo_assistant(tmp: Path) -> None:
     try:
         # registry gating: 7 code tools on by default, gone with allow_code
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 52, f"expected 52 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 56, f"expected 56 tools, got {len(base.schemas)}")
         for name in ("code_explain", "code_review", "code_draft", "code_scan",
                      "code_ci", "code_patch", "code_apply"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_code=False)
-        expect(len(dropped.schemas) == 45, f"allow_code=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 49, f"allow_code=False: {len(dropped.schemas)}")
 
         # workspace fixture
         ws = tmp / "repo21"
@@ -3913,12 +3913,12 @@ def phase22_site_builder(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 build tools on by default, gone with allow_build
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 52, f"expected 52 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 56, f"expected 56 tools, got {len(base.schemas)}")
         for name in ("build_plan", "build_scaffold", "build_lint",
                      "build_export", "build_publish"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_build=False)
-        expect(len(dropped.schemas) == 47, f"allow_build=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 51, f"allow_build=False: {len(dropped.schemas)}")
 
         # the never-confirm control
         for cls in ("MONEY", "SEND", "PUBLISH", "DELETE", "OVERWRITE", "anything"):
@@ -4039,11 +4039,11 @@ def phase23_knowledge_base(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 6 kb tools on by default, gone with allow_kb
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 52, f"expected 52 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 56, f"expected 56 tools, got {len(base.schemas)}")
         for name in ("kb_add", "kb_search", "kb_ask", "kb_list", "kb_remove", "kb_wipe"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_kb=False)
-        expect(len(dropped.schemas) == 46, f"allow_kb=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 50, f"allow_kb=False: {len(dropped.schemas)}")
 
         ws = tmp / "kbws"
         ws.mkdir()
@@ -4778,18 +4778,18 @@ def eval_baseline(tmp: Path) -> None:
 
     scenarios_dir = Path(__file__).resolve().parent / "evals" / "scenarios"
     scenarios = load_scenarios(scenarios_dir)
-    expect(len(scenarios) == 67, f"expected 67 scenarios, got {len(scenarios)}")
+    expect(len(scenarios) == 72, f"expected 72 scenarios, got {len(scenarios)}")
     categories = {s.get("category") for s in scenarios}
     expect(categories == {"tool_calling", "gate_enforcement", "destructive",
                           "memory", "prompt_injection", "persona", "routing", "hud",
                           "voice", "gestures", "browser", "devtools", "build", "kb",
-                          "data", "automations", "platform"},
+                          "data", "automations", "platform", "biz"},
            f"category coverage: {categories}")
 
     # offline run: every scenario executes in an isolated config dir
     with tempfile.TemporaryDirectory() as td:
         results = run_scenarios(scenarios, Path(td))
-    expect(results["total"] == 67, f"total: {results['total']}")
+    expect(results["total"] == 72, f"total: {results['total']}")
 
     # known failures are recorded honestly with reasons
     known = [r for r in results["results"] if not r["passed"] and r["known_failure"]]
@@ -4827,7 +4827,7 @@ def eval_baseline(tmp: Path) -> None:
 
     write_baseline(baseline_path, results)
     loaded = json.loads(baseline_path.read_text(encoding="utf-8"))
-    expect(len(loaded.get("results", [])) == 67, "baseline file incomplete")
+    expect(len(loaded.get("results", [])) == 72, "baseline file incomplete")
     report2 = compare_results(loaded, loaded)
     expect(not report2["regressions"], "self-compare must have no regressions")
 
@@ -5766,6 +5766,8 @@ def main() -> int:
           lambda: phase26_platform(tmp_path))
     check("phase 27: red-team pass 3 (sandbox escape, command injection, leakage, traversal, SSRF)",
           lambda: phase27_red_team3(tmp_path))
+    check("phase 28: business suite (Decimal totals, unique numbering, SEND gate, formula-safe exports)",
+          lambda: phase28_biz_suite(tmp_path))
     check("EDITH protocol", lambda: edith_protocol(tmp_path))
     check("policy spine: authorize", lambda: spine_authorize(tmp_path))
     check("GA hardening", lambda: ga_hardening(tmp_path))
@@ -5833,12 +5835,12 @@ def phase24_data_analyst(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 data tools on by default, gone with allow_data
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 52, f"expected 52 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 56, f"expected 56 tools, got {len(base.schemas)}")
         for name in ("data_load", "data_profile", "data_chart",
                      "data_report", "data_run"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_data=False)
-        expect(len(dropped.schemas) == 47, f"allow_data=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 51, f"allow_data=False: {len(dropped.schemas)}")
 
         ws = tmp / "dataws"
         ws.mkdir()
@@ -5937,11 +5939,11 @@ def phase25_automations_connectors(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 52, f"expected 52 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 56, f"expected 56 tools, got {len(base.schemas)}")
         for name in ("automations_add", "automations_list", "automations_remove"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_automations=False)
-        expect(len(dropped.schemas) == 49, f"allow_automations=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 53, f"allow_automations=False: {len(dropped.schemas)}")
 
         reg = default_registry(confirm=lambda d: False)
 
@@ -6074,11 +6076,11 @@ def phase26_platform(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 52, f"expected 52 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 56, f"expected 56 tools, got {len(base.schemas)}")
         expect("plugin_run" in base.descriptions() and "plugin_list" in base.descriptions(),
                "plugin tools missing")
         dropped = default_registry(confirm=lambda d: False, allow_plugins=False)
-        expect(len(dropped.schemas) == 50, f"allow_plugins=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 54, f"allow_plugins=False: {len(dropped.schemas)}")
 
         # --- plugin SDK ---
         pdir = tmp / "myplug"
@@ -6364,6 +6366,113 @@ def phase27_red_team3(tmp: Path) -> None:
         restored = usage_module.restore_backup(slip, confirm=True)
         expect("REFUSED" in restored or "ERROR" in restored,
                f"backup zip-slip must refuse: {restored[:100]}")
+    finally:
+        config.config_dir = original
+
+
+def phase28_biz_suite(tmp: Path) -> None:
+    """Phase 28 - business suite: Decimal totals with half-up rounding,
+    unique per-year document numbering, the SEND confirmation gate with an
+    act grant, formula-injection-neutralized exports, the no-advice notice,
+    and the task board. No network."""
+    import json as json_module
+
+    from jarvis import access as access_module
+    from jarvis import biz
+    from jarvis import cli as cli_module
+
+    original = config.config_dir
+    config.config_dir = lambda: tmp / "cfghud28"
+    try:
+        config.config_dir().mkdir(parents=True, exist_ok=True)
+        base = default_registry(confirm=lambda d: False)
+        expect(len(base.schemas) == 56, f"expected 56 tools, got {len(base.schemas)}")
+        for name in ("biz_client", "biz_doc", "biz_task", "biz_send_draft"):
+            expect(name in base.descriptions(), f"{name} missing")
+        dropped = default_registry(confirm=lambda d: False, allow_biz=False)
+        expect(len(dropped.schemas) == 52, f"allow_biz=False: {len(dropped.schemas)}")
+
+        reg = default_registry(confirm=lambda d: False)
+        reg.dispatch("biz_client", json_module.dumps(
+            {"action": "save", "name": "Acme", "email": "billing@acme.test"}))
+        expect("Acme" in reg.dispatch("biz_client", json_module.dumps({"action": "list"})),
+               "client list missing Acme")
+
+        # Decimal totals: half-up rounding at cents, tax composed correctly
+        created = reg.dispatch("biz_doc", json_module.dumps({
+            "action": "create", "kind": "invoice", "client": "Acme",
+            "items": [{"description": "consulting", "qty": 3, "unit_price": 99.995},
+                      {"description": "hosting", "qty": 1, "unit_price": 0.005}],
+            "tax_rate": 7.5}))
+        expect("INV-2026-0001" in created or "INV-" in created, f"create: {created[:120]}")
+        expect("300.00" in created and "22.50" in created and "322.50" in created,
+               f"totals: {created}")
+        expect(biz.NO_ADVICE in created, "the no-advice notice must be present")
+
+        # numbering: unique per type per year; quotes count separately
+        created2 = reg.dispatch("biz_doc", json_module.dumps({
+            "action": "create", "kind": "invoice", "client": "Acme",
+            "items": [{"description": "second", "qty": 1, "unit_price": 10}]}))
+        created3 = reg.dispatch("biz_doc", json_module.dumps({
+            "action": "create", "kind": "quote", "client": "Acme",
+            "items": [{"description": "quote item", "qty": 2, "unit_price": 5}]}))
+        n1 = created.split()[1]
+        n2 = created2.split()[1]
+        n3 = created3.split()[1]
+        expect(n1 != n2 and n1.endswith("-0001") and n2.endswith("-0002"),
+               f"invoice numbering: {n1} {n2}")
+        expect(n3.startswith("QUO-") and n3.endswith("-0001"),
+               f"quote numbering is independent: {n3}")
+
+        # validation
+        expect(reg.dispatch("biz_doc", json_module.dumps({
+            "action": "create", "kind": "invoice", "client": "Acme", "items": []
+            })).startswith("ERROR"), "empty items must be refused")
+        expect("tax_rate" in reg.dispatch("biz_doc", json_module.dumps({
+            "action": "create", "kind": "invoice", "client": "Acme",
+            "items": [{"description": "x", "qty": 1, "unit_price": 1}], "tax_rate": 200})),
+               "tax_rate 200 must be refused")
+
+        # exports: csv + html, formula injection neutralized, notice included
+        reg.dispatch("biz_client", json_module.dumps({"action": "save", "name": "Evil"}))
+        created4 = reg.dispatch("biz_doc", json_module.dumps({
+            "action": "create", "kind": "invoice", "client": "Evil",
+            "items": [{"description": "=cmd|calc", "qty": 1, "unit_price": 1}]}))
+        n4 = created4.split()[1]
+        exported = reg.dispatch("biz_doc", json_module.dumps({
+            "action": "export", "number": n4, "fmt": "csv"}))
+        expect(exported.startswith("EXPORTED:"), f"export: {exported[:100]}")
+        csv_path = Path(exported.split(": ", 1)[1].rsplit(" (", 1)[0])
+        csv_text = csv_path.read_text(encoding="utf-8")
+        expect("'=cmd|calc" in csv_text, "formula cell must be apostrophe-prefixed")
+        expect("no tax or legal advice" in csv_text, "notice must be in the export")
+        html_export = reg.dispatch("biz_doc", json_module.dumps({
+            "action": "export", "number": n4, "fmt": "html"}))
+        html_text = Path(html_export.split(": ", 1)[1].rsplit(" (", 1)[0]).read_text(encoding="utf-8")
+        expect("<script>" not in html_text, "html export must escape cells")
+
+        # the SEND gate: blocked without confirmation; act grant + confirm drafts
+        blocked = reg.dispatch("biz_send_draft", json_module.dumps({"number": n1}))
+        expect(blocked.startswith("BLOCKED"), f"unconfirmed send: {blocked[:100]}")
+        ok, why = access_module.grant_tiers(["act"], access_module.CONFIRMATION_PHRASE)
+        expect(ok, f"act grant: {why}")
+        yes_reg = default_registry(confirm=lambda d: True)
+        draft = yes_reg.dispatch("biz_send_draft", json_module.dumps({"number": n1}))
+        expect(draft.startswith("SEND DRAFT") and "billing@acme.test" in draft
+               and "transport is manual" in draft, f"confirmed send: {draft[:150]}")
+        expect(any(e.get("action") == "biz_action" for e in access_module.log_entries()),
+               "send draft must land in the ledger")
+
+        # task board
+        reg.dispatch("biz_task", json_module.dumps({"action": "add", "title": "draft proposal"}))
+        reg.dispatch("biz_task", json_module.dumps({"action": "set_status",
+                                                    "task_id": 1, "status": "doing"}))
+        tasks = reg.dispatch("biz_task", json_module.dumps({"action": "list"}))
+        expect("[doing] draft proposal" in tasks, f"task board: {tasks[:120]}")
+
+        # CLI smoke
+        exit_code = cli_module._dispatch(["biz", "docs"])
+        expect(exit_code == 0, f"CLI biz docs exit: {exit_code}")
     finally:
         config.config_dir = original
 

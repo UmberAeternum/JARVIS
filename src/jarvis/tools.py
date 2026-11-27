@@ -303,6 +303,7 @@ def default_registry(
     allow_data: bool = True,
     allow_automations: bool = True,
     allow_plugins: bool = True,
+    allow_biz: bool = True,
 ) -> ToolRegistry:
     """Build the registry with every tool registered.
 
@@ -333,6 +334,8 @@ def default_registry(
       rule builder: rules can never run HIGH-CONSEQUENCE tools, skip+log)
     - plugin tools (allow_plugins=True by default - the phase-26 SDK:
       declared-reach actions through the chokepoint, walled entry runs)
+    - biz tools (allow_biz=True by default - the phase-28 business suite:
+      local clients/invoices/tasks; send is SEND-gated, transport manual)
     """
     reg = ToolRegistry(confirm=confirm, workspace=workspace, dry_run=dry_run)
     reg.register(
@@ -467,5 +470,9 @@ def default_registry(
         from .pluginsdk import register_plugin_tools
 
         register_plugin_tools(reg)
+    if allow_biz:
+        from .biz import register_biz_tools
+
+        register_biz_tools(reg)
     return reg
 

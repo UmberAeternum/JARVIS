@@ -128,3 +128,18 @@ sketch from this same day is withdrawn; this table is the spec of record.
 
 - Red-team pass per phase: try to bypass the new controls via config, env
   var, API, and restart. Any success is a bug fixed in the same phase.
+
+
+## Phases 28-34 run (spec of 2026-11-28, user)
+
+Continues after the 21-27 run; same gates and HIGH-CONSEQUENCE rules.
+
+| Phase | Goal | Status |
+|---|---|---|
+| 28. Business suite (local-first) | `jarvis biz invoice\|quote\|client\|task\|report`: clients CRM, quotes/invoices with unique numbering, line items, tax fields; PDF/HTML/CSV export; task board; sending is SEND (draft + per-message confirmation); amounts/tax user-entered, no tax/legal advice; totals+rounding, numbering unique, exports formula-safe | **DONE** (107/107 smoke · 72/72 eval · no regressions · ledger OK; PDF deferred, HTML print-ready) |
+| 29. Study and learning mode | `jarvis study notes\|flashcards\|quiz\|plan`: summaries/flashcards/quizzes from notes or kb docs; SM-2 spaced repetition; planner around deadlines; citations to source; "not in your material" when unsupported; forget removes progress | open |
+| 30. Local model manager and offline mode | `jarvis models list\|pull\|remove\|bench\|use` (Ollama/llama.cpp, hardware detect, checksum when published); `jarvis offline on\|off`: zero outbound network, cloud/connectors/updates disabled and saying so; socket-guard tested | open |
+| 31. Workspaces and roles | personal/project/team workspaces each with own memory/kb/automations/plugins; roles owner/editor/viewer; per-workspace hash-chained audit + grants; sharing via encrypted bundle, no cloud sync | open |
+| 32. Security center | `jarvis security status\|review\|selftest`: grants, tokens, plugin permissions, connector scopes, ports, camera/mic state, log verification, fixes; selftest runs the built-in red-team regressions; rate-limited alerts | open |
+| 33. Mobile and PWA upgrade | offline-capable PWA (service worker with cache versioning), push-style reminders via the local companion, quick actions, "pair this phone" flow with single-use code + expiring token, per-device revoke | open |
+| 34. Signed plugin marketplace and release | local registry format: plugin zips with Ed25519-signed manifests, publisher fingerprint, hashes; revocation list at install+runtime; unsigned refused unless per-plugin opt-in; red-team pass 4; fresh-clone CI on Linux/Windows/macOS; docs incl. "What UMBRA does not do"; version bump, SHA256SUMS, release dry-run | open |
