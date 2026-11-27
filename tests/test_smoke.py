@@ -5776,6 +5776,8 @@ def main() -> int:
           lambda: phase31_workspaces(tmp_path))
     check("phase 32: security center (masked inventory, selftest detection, alerts)",
           lambda: phase32_security_center(tmp_path))
+    check("phase 33: mobile/PWA (single-use pairing, hashed device tokens, instant revoke, clean SW)",
+          lambda: phase33_mobile_pwa(tmp_path))
     check("EDITH protocol", lambda: edith_protocol(tmp_path))
     check("policy spine: authorize", lambda: spine_authorize(tmp_path))
     check("GA hardening", lambda: ga_hardening(tmp_path))
@@ -6851,6 +6853,100 @@ def api_token_absent(text: str) -> bool:
 
     token = load_token()
     return not token or token not in text
+
+
+def phase33_mobile_pwa(tmp: Path) -> None:
+    """Phase 33 - mobile and PWA: single-use 6-digit pairing with expiring
+    hashed device tokens and instant revoke, the service worker with cache
+    versioning carrying no tokens/secrets, the Bridge serving /sw.js, and
+    quick actions over the existing briefing endpoint. No network."""
+    import http.client
+
+    from jarvis import cli as cli_module
+    from jarvis import pairing
+    from jarvis import serve as serve_module
+    from jarvis import serve_page
+
+    original = config.config_dir
+    config.config_dir = lambda: tmp / "cfghud33"
+    try:
+        config.config_dir().mkdir(parents=True, exist_ok=True)
+
+        # pairing: begin -> redeem once -> replay refused -> wrong code refused
+        info = pairing._PAIRING.begin("my-phone")
+        expect(len(info["code"]) == 6 and info["code"].isdigit(),
+               f"pairing code shape: {info}")
+        expect("fingerprint" in info, "pairing must show the fingerprint")
+        token, reason = pairing.redeem_code(info["code"])
+        expect(token is not None and token.startswith("umbra_dev_"),
+               f"redeem: {reason}")
+        tok2, reason2 = pairing.redeem_code(info["code"])
+        expect(tok2 is None and "already used" in reason2,
+               f"code replay must be refused: {reason2}")
+        pairing._PAIRING.begin("p2")
+        t3, r3 = pairing.redeem_code("000000" if info["code"] != "000000" else "111111")
+        expect(t3 is None and "wrong" in r3, f"wrong code: {r3}")
+
+        # device tokens: scoped (health/chat only), hashed at rest, revocable
+        ok_chat, _ = pairing.device_check(token, "chat")
+        ok_tools, reason_tools = pairing.device_check(token, "tools")
+        expect(ok_chat and not ok_tools and "never carry" in reason_tools,
+               f"device scope enforcement: {ok_tools} {reason_tools}")
+        store = (config.config_dir() / "devices.json").read_text(encoding="utf-8")
+        expect(token not in store and "my-phone" in store,
+               "the device store must hold hashes, never raw tokens")
+        expect("REVOKED" in pairing.devices_revoke("my-phone"), "revoke failed")
+        expect(not pairing.device_check(token, "chat")[0],
+               "a revoked device token must be dead instantly")
+
+        # the service worker: versioned, shell-only, no tokens/secrets
+        worker = serve_module.service_worker_source()
+        expect(worker.startswith("/* Phase 33") or "CACHE_VERSION" in worker,
+               "worker must version its cache")
+        expect("/api/" in worker, "the worker must exclude /api/ from caching")
+        expect("X-Jarvis-Token" in worker and "Authorization" in worker,
+               "the worker must refuse to cache authenticated responses")
+
+        # the Bridge serves /sw.js token-free and the manifest too
+        from jarvis.serve import BridgeState
+
+        cfg = config.Config()
+        state = BridgeState(cfg, "sessiontoken", confirm_timeout=2.0)
+        # the Bridge binds 0.0.0.0:<preferred+offset>; pick a real free port
+        import socket as _socket
+
+        _probe = _socket.socket()
+        _probe.bind(("127.0.0.1", 0))
+        free_port = _probe.getsockname()[1]
+        _probe.close()
+        server, port, thread = serve_module.start_server(state, preferred_port=free_port)
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            conn.request("GET", "/sw.js")
+            resp = conn.getresponse()
+            body = resp.read().decode("utf-8")
+            expect(resp.status == 200 and "CACHE_VERSION" in body,
+                   f"sw.js serve: {resp.status}")
+            expect("sessiontoken" not in body, "the worker must not embed the token")
+            conn.request("GET", "/api/status?t=sessiontoken")
+            resp = conn.getresponse()
+            resp.read()
+            expect(resp.status == 200, f"api still token-gated: {resp.status}")
+        finally:
+            conn.close()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
+        # the page registers the worker
+        expect(serve_page.PAGE_BRIDGE.count("sw.js") >= 1,
+               "the Bridge page must register the worker")
+
+        # CLI smoke
+        exit_code = cli_module._dispatch(["devices", "list"])
+        expect(exit_code == 0, f"CLI devices list exit: {exit_code}")
+    finally:
+        config.config_dir = original
 
 
 if __name__ == "__main__":

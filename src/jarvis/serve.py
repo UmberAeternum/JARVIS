@@ -31,6 +31,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import config
 from .agent import Agent
 from .brain import make_brain_chain
+from .pairing import service_worker_source
 from .serve_page import PAGE_BRIDGE, PWA_MANIFEST
 from .tools import default_registry
 
@@ -198,7 +199,7 @@ def make_handler(state: BridgeState) -> type:
             # the PWA manifest needs to load before the session token exists
             # (the browser fetches it from the <link>, unauthenticated) - it
             # carries no secrets, so it is served openly
-            if not self._authorized() and path not in ("/", "/manifest.json"):
+            if not self._authorized() and path not in ("/", "/manifest.json", "/sw.js"):
                 self._send(403, b"forbidden - missing session token", "text/plain")
                 return
             if path == "/":
@@ -209,6 +210,12 @@ def make_handler(state: BridgeState) -> type:
                 return
             if path == "/manifest.json":
                 self._send(200, PWA_MANIFEST.encode("utf-8"), "application/manifest+json")
+                return
+            if path == "/sw.js":
+                # phase 33: the offline shell worker - static assets only,
+                # carries no secrets, served openly like the manifest
+                self._send(200, service_worker_source().encode("utf-8"),
+                           "application/javascript; charset=utf-8")
                 return
             if path == "/api/events":
                 since = 0

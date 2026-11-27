@@ -15,6 +15,11 @@ PAGE_BRIDGE = r"""<!DOCTYPE html>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="JARVIS">
 <link rel="manifest" href="manifest.json">
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23050A12'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%2366F0FF' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23FFB454'/%3E%3C/svg%3E">
 <style>
   :root { --bg:#050A12; --cyan:#66F0FF; --amber:#FFB454; --dim:#7FA8B8; --panel:#0E2233; }

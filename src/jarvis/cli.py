@@ -580,6 +580,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "  offline     on|off|status - the socket-level offline wall (loopback stays up)\n"
             "  workspace   list|use|create|grant|delete|share|import - workspaces and roles\n"
             "  security    status|review|selftest - the security center\n"
+            "  pair        start - pair this phone (single-use code, revocable device tokens)\n"
             "  stop        the kill switch: halt all running actions (stop --clear to rearm)\n"
             "  intro       the 10-second boot sequence (--no-audio to skip speech)\n"
             "  api         token rotate | token show | token issue --scopes health,tools,chat [--days N] - local API credentials\n"
@@ -1724,6 +1725,38 @@ def _dispatch(argv: list[str] | None = None) -> int:
             return 0 if ok else 1
         console.print(security_module.status_text())
         return 0
+
+    if argv and argv[0] == "pair":
+        # Phase 33 - pair this phone: single-use 6-digit code, expiring
+        # device token, instant revoke.
+        from . import pairing as pairing_module
+
+        sub = argv[1] if len(argv) > 1 else "start"
+        if sub == "start":
+            console.print(pairing_module.pair_console())
+            return 0
+        if sub == "list":
+            console.print(pairing_module.devices_list())
+            return 0
+        if sub == "revoke" and rest:
+            console.print(pairing_module.devices_revoke(" ".join(rest)))
+            return 0
+        console.print("usage: jarvis pair start | devices list | devices revoke <label>")
+        return 1
+
+    if argv and argv[0] == "devices":
+        from . import pairing as pairing_module
+
+        sub = argv[1] if len(argv) > 1 else "list"
+        rest = argv[2:]
+        if sub == "list":
+            console.print(pairing_module.devices_list())
+            return 0
+        if sub == "revoke" and rest:
+            console.print(pairing_module.devices_revoke(" ".join(rest)))
+            return 0
+        console.print("usage: jarvis devices list | revoke <label>")
+        return 1
 
     if argv and argv[0] == "usage":
         # Phase 26 - the usage/cost dashboard data (route-log metadata only).
