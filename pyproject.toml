@@ -53,6 +53,12 @@ vision = [
 control = [
     "pyautogui>=0.9.54",
 ]
+# Phase 14 - the full browser DSL (navigate/read/click/type/scroll/screenshot)
+# against a dedicated headless profile. Optional; the stdlib fetch backend
+# (navigate + read only) needs nothing.
+browser = [
+    "playwright>=1.40.0",
+]
 all = [
     "keyring>=24.0.0",
     "sounddevice>=0.4.6",
@@ -62,6 +68,7 @@ all = [
     "mss>=9.0.0",
     "pillow>=10.0.0",
     "pyautogui>=0.9.54",
+    "playwright>=1.40.0",
 ]
 
 [tool.setuptools.packages.find]

@@ -47,7 +47,7 @@ Toolchain: Python 3.12.10 (user scope, `%LOCALAPPDATA%\Programs\Python\Python312
 
 ## Exact command to resume (next session)
 
-`cd C:\Users\devil\OneDrive\Documents\JARVIS && C:\Users\devil\AppData\Local\Programs\Python\Python312\python.exe tests\test_smoke.py` — if 96/96, continue with phase-12 per spec (streaming STT/TTS abstraction). Git at `C:\Program Files\Git\cmd\git.exe`; Python at the path above (new shells get both on PATH).
+`cd C:\Users\gprem\OneDrive\Documents\JARVIS && C:\Users\gprem\AppData\Local\Programs\Python\Python312\python.exe tests\test_smoke.py` — if 98/98, continue with phase-14 per spec (browser/app control engine). Git at `C:\Program Files\Git\cmd\git.exe`; Python at the path above (add it to PATH so `python` resolves; the Store alias is a stub on this machine).
 
 ## TODOs for the user
 
