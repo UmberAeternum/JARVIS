@@ -570,6 +570,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "  browser     status | enable | disable - web pages + app control (opt-in)\n"
             "  code        explain|review|test|docs <path> | commitmsg | scan | ci | patches | apply - repo assistant\n"
             "  build       plan|scaffold|lint|export|publish|preview - site/app builder (original templates)\n"
+            "  kb          add|search|ask|list|remove|wipe - knowledge base over your files\n"
             "  stop        the kill switch: halt all running actions (stop --clear to rearm)\n"
             "  intro       the 10-second boot sequence (--no-audio to skip speech)\n"
             "  api         token rotate | token show - the local API credential\n"
@@ -1315,6 +1316,35 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "scaffold <kind> \"<goal>\" [--out <dir>] | lint [dir] | export [dir] [--out file] | "
             "publish [dir] --to <target> | preview [dir] [--port N]"
         )
+        return 1
+
+    if argv and argv[0] == "kb":
+        # Phase 23 - the knowledge base: local index, cited answers.
+        from . import kb as kb_module
+
+        sub = argv[1] if len(argv) > 1 else "list"
+        rest = argv[2:]
+        workspace = Path.cwd()
+        if sub == "add" and rest:
+            for target in rest:
+                console.print(kb_module.ingest(workspace, target))
+            return 0
+        if sub == "search" and rest:
+            console.print(kb_module.search(workspace, " ".join(rest)))
+            return 0
+        if sub == "ask" and rest:
+            console.print(kb_module.ask(workspace, " ".join(rest)))
+            return 0
+        if sub == "list":
+            console.print(kb_module.list_documents())
+            return 0
+        if sub == "remove" and rest:
+            console.print(kb_module.remove_document(workspace, rest[0]))
+            return 0
+        if sub == "wipe":
+            console.print(kb_module.wipe())
+            return 0
+        console.print("usage: jarvis kb add <file...> | search <query> | ask <question> | list | remove <path> | wipe")
         return 1
 
     if argv and argv[0] == "stop":

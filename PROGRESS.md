@@ -31,7 +31,10 @@
   - files: src/jarvis/builder.py (new: 4 original templates incl. api selftest, brand-clone refusal in code, a11y/SEO lint, offline-clean export guard, confirm-gated local publish through authorize("build.publish") + ledger, loopback preview, always-False build_confirm seam), src/jarvis/tools.py (+allow_build default True, 5 tools), src/jarvis/access.py (+build.publish=act), src/jarvis/system_prompt.py (+[BUILD]), src/jarvis/cli.py (jarvis build subcommand), tests/test_smoke.py (+phase22_site_builder, registry 31→36, counts 100→101), tests/evals/scenarios/build.json (new, 4), tests/evals/baseline.json (regenerated), README.md
   - gates: smoke 101/101 · eval 49/49 · compare vs pre-phase baseline no regressions · access verify OK
   - note: no new Python dependencies (stdlib only); publish is LOCAL-only by design until connectors land
-- phase-23 Knowledge base — not started
+- phase-23 Knowledge base — **DONE** (gates green; commit + tag phase-23)
+  - files: src/jarvis/kb.py (new: ingest txt/md/html/csv/docx/pdf best-effort, zip-slip/traversal guards, heading-aware chunking, BM25 search with a stopword filter, cited results, not-found guarantee, confirm-gated remove/wipe with a verified zero-residue wipe, closing sqlite connections for Windows), src/jarvis/tools.py (+allow_kb default True, 6 tools), src/jarvis/system_prompt.py (+[KB]), src/jarvis/cli.py (jarvis kb subcommand), tests/test_smoke.py (+phase23_knowledge_base, registry 36→42, counts 101→102), tests/evals/scenarios/kb.json (new, 5), tests/evals/baseline.json (regenerated)
+  - gates: smoke 102/102 · eval 54/54 · compare vs pre-phase baseline no regressions · access verify OK
+  - note: stdlib only; pdf extraction is best-effort (uncompressed text operators) and labeled in results; embeddings deferred to the optional brain-gateway path
 - phase-24 Data analyst — not started
 - phase-25 Automations and connectors — not started
 - phase-26 Plugin SDK, public API, usage dashboard — not started

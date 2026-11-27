@@ -512,7 +512,7 @@ def brain_router_v1(tmp: Path) -> None:
 
 def registry_built() -> None:
     reg = default_registry(confirm=lambda d: False)
-    expect(len(reg.schemas) == 36, f"expected 36 tools, got {len(reg.schemas)}")
+    expect(len(reg.schemas) == 42, f"expected 42 tools, got {len(reg.schemas)}")
 
 
 def allow_shell_false_drops_shell() -> None:
@@ -3757,12 +3757,12 @@ def phase21_repo_assistant(tmp: Path) -> None:
     try:
         # registry gating: 7 code tools on by default, gone with allow_code
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 36, f"expected 36 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 42, f"expected 42 tools, got {len(base.schemas)}")
         for name in ("code_explain", "code_review", "code_draft", "code_scan",
                      "code_ci", "code_patch", "code_apply"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_code=False)
-        expect(len(dropped.schemas) == 29, f"allow_code=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 35, f"allow_code=False: {len(dropped.schemas)}")
 
         # workspace fixture
         ws = tmp / "repo21"
@@ -3913,12 +3913,12 @@ def phase22_site_builder(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 build tools on by default, gone with allow_build
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 36, f"expected 36 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 42, f"expected 42 tools, got {len(base.schemas)}")
         for name in ("build_plan", "build_scaffold", "build_lint",
                      "build_export", "build_publish"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_build=False)
-        expect(len(dropped.schemas) == 31, f"allow_build=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 37, f"allow_build=False: {len(dropped.schemas)}")
 
         # the never-confirm control
         for cls in ("MONEY", "SEND", "PUBLISH", "DELETE", "OVERWRITE", "anything"):
@@ -4018,6 +4018,108 @@ def phase22_site_builder(tmp: Path) -> None:
         code = cli_module._dispatch(["build", "plan", "a login page for a lab"])
         expect(code == 0, f"CLI build plan exit: {code}")
     finally:
+        config.config_dir = original
+
+
+def phase23_knowledge_base(tmp: Path) -> None:
+    """Phase 23 - knowledge base: ingest formats (md/html/docx/pdf), BM25
+    search with citations, the not-found guarantee, traversal/zip-slip
+    rejection, confirm-gated remove/wipe with zero residue, kill switch,
+    and the CLI. No network."""
+    import sqlite3
+    import zipfile as zipfile_module
+
+    from jarvis import cli as cli_module
+    from jarvis import hud as hud_module
+    from jarvis import kb
+
+    original = config.config_dir
+    config.config_dir = lambda: tmp / "cfghud23"
+    try:
+        config.config_dir().mkdir(parents=True, exist_ok=True)
+        # registry gating: 6 kb tools on by default, gone with allow_kb
+        base = default_registry(confirm=lambda d: False)
+        expect(len(base.schemas) == 42, f"expected 42 tools, got {len(base.schemas)}")
+        for name in ("kb_add", "kb_search", "kb_ask", "kb_list", "kb_remove", "kb_wipe"):
+            expect(name in base.descriptions(), f"{name} missing")
+        dropped = default_registry(confirm=lambda d: False, allow_kb=False)
+        expect(len(dropped.schemas) == 36, f"allow_kb=False: {len(dropped.schemas)}")
+
+        ws = tmp / "kbws"
+        ws.mkdir()
+        (ws / "notes.md").write_text(
+            "# Meeting notes\nThe launch date is March 3.\n\n# Budget\nThe budget is 4200 dollars.\n",
+            encoding="utf-8")
+        (ws / "spec.html").write_text(
+            "<html><head><style>x</style></head><body><p>Widget weight is 14 grams.</p></body></html>",
+            encoding="utf-8")
+        docx = ws / "doc.docx"
+        with zipfile_module.ZipFile(docx, "w") as zf:
+            zf.writestr("word/document.xml",
+                        "<w:document><w:p><w:r><w:t>Policy page: refunds take five days.</w:t></w:r></w:p></w:document>")
+        (ws / "simple.pdf").write_bytes(b"BT (Invoice total: 199 euros.) Tj ET")
+        outside = tmp / "leak.txt"
+        outside.write_text("top secret", encoding="utf-8")
+        # zip-slip docx: an archive member with a traversal path is refused
+        slip = ws / "slip.docx"
+        with zipfile_module.ZipFile(slip, "w") as zf:
+            zf.writestr("../evil.xml", "nope")
+
+        reg = default_registry(confirm=lambda d: False, workspace=ws)
+        for name in ("notes.md", "spec.html", "doc.docx", "simple.pdf"):
+            out = reg.dispatch("kb_add", json.dumps({"path": name}))
+            expect(out.startswith("OK"), f"ingest {name}: {out}")
+        expect("already indexed" in reg.dispatch("kb_add", json.dumps({"path": "simple.pdf"})),
+               "duplicate ingest must dedupe honestly")
+        slip_result = reg.dispatch("kb_add", json.dumps({"path": "slip.docx"}))
+        expect(slip_result.startswith(("REFUSED", "ERROR")),
+               f"zip-slip archive must be refused: {slip_result}")
+        out = reg.dispatch("kb_add", json.dumps({"path": "../leak.txt"}))
+        expect(out.startswith("ERROR"), f"traversal must be refused: {out}")
+
+        # BM25 search with citations
+        out = reg.dispatch("kb_search", json.dumps({"query": "launch date"}))
+        expect("March 3" in out and "[source: notes.md" in out,
+               f"search: {out[:150]}")
+        out = reg.dispatch("kb_ask", json.dumps({"question": "what is the refund policy"}))
+        expect("five days" in out and "[source: doc.docx" in out, f"ask: {out[:150]}")
+
+        # the not-found guarantee
+        out = reg.dispatch("kb_search", json.dumps({"query": "quantum entanglement recipes"}))
+        expect(out.startswith(kb.NOT_FOUND), f"not-found: {out[:80]}")
+        out = reg.dispatch("kb_ask", json.dumps({"question": "who won the world cup in 2345"}))
+        expect(out.startswith(kb.NOT_FOUND), f"ask not-found: {out[:80]}")
+
+        # list: per-document chunk counts
+        out = reg.dispatch("kb_list", "{}")
+        expect("chunk(s)" in out and "notes.md" in out and "doc.docx" in out,
+               f"list: {out[:120]}")
+
+        # remove/wipe: confirm gates + zero residue
+        out = reg.dispatch("kb_remove", json.dumps({"path": "notes.md"}))
+        expect(out.startswith("BLOCKED"), f"unconfirmed remove: {out}")
+        out = reg.dispatch("kb_wipe", "{}")
+        expect(out.startswith("BLOCKED"), f"unconfirmed wipe: {out}")
+        yes_reg = default_registry(confirm=lambda d: True, workspace=ws)
+        expect(yes_reg.dispatch("kb_remove", json.dumps({"path": "notes.md"})).startswith("REMOVED"),
+               "confirmed remove failed")
+        expect(yes_reg.dispatch("kb_wipe", "{}").startswith("WIPED"), "confirmed wipe failed")
+        with sqlite3.connect(config.config_dir() / "kb.db") as conn:
+            expect(conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0] == 0,
+                   "wipe left residue in the index")
+        # re-index + kill switch during ingest
+        hud_module.clear_stop()
+        reg.dispatch("kb_add", json.dumps({"path": "notes.md"}))
+        hud_module.request_stop("phase23 test")
+        out = reg.dispatch("kb_add", json.dumps({"path": "spec.html"}))
+        expect("KILL SWITCH" in out, f"kill switch during ingest: {out}")
+        hud_module.clear_stop()
+
+        # CLI end to end
+        code = cli_module._dispatch(["kb", "search", "launch", "date"])
+        expect(code == 0, f"CLI kb search exit: {code}")
+    finally:
+        hud_module.clear_stop()
         config.config_dir = original
 
 
@@ -4676,17 +4778,17 @@ def eval_baseline(tmp: Path) -> None:
 
     scenarios_dir = Path(__file__).resolve().parent / "evals" / "scenarios"
     scenarios = load_scenarios(scenarios_dir)
-    expect(len(scenarios) == 49, f"expected 49 scenarios, got {len(scenarios)}")
+    expect(len(scenarios) == 54, f"expected 54 scenarios, got {len(scenarios)}")
     categories = {s.get("category") for s in scenarios}
     expect(categories == {"tool_calling", "gate_enforcement", "destructive",
                           "memory", "prompt_injection", "persona", "routing", "hud",
-                          "voice", "gestures", "browser", "devtools", "build"},
+                          "voice", "gestures", "browser", "devtools", "build", "kb"},
            f"category coverage: {categories}")
 
     # offline run: every scenario executes in an isolated config dir
     with tempfile.TemporaryDirectory() as td:
         results = run_scenarios(scenarios, Path(td))
-    expect(results["total"] == 49, f"total: {results['total']}")
+    expect(results["total"] == 54, f"total: {results['total']}")
 
     # known failures are recorded honestly with reasons
     known = [r for r in results["results"] if not r["passed"] and r["known_failure"]]
@@ -4724,7 +4826,7 @@ def eval_baseline(tmp: Path) -> None:
 
     write_baseline(baseline_path, results)
     loaded = json.loads(baseline_path.read_text(encoding="utf-8"))
-    expect(len(loaded.get("results", [])) == 49, "baseline file incomplete")
+    expect(len(loaded.get("results", [])) == 54, "baseline file incomplete")
     report2 = compare_results(loaded, loaded)
     expect(not report2["regressions"], "self-compare must have no regressions")
 
@@ -5651,6 +5753,8 @@ def main() -> int:
           lambda: phase21_repo_assistant(tmp_path))
     check("phase 22: site builder (original templates, clone refusal, lint, offline export, publish gate)",
           lambda: phase22_site_builder(tmp_path))
+    check("phase 23: knowledge base (BM25 citations, not-found, traversal/zip-slip, confirm wipe)",
+          lambda: phase23_knowledge_base(tmp_path))
     check("EDITH protocol", lambda: edith_protocol(tmp_path))
     check("policy spine: authorize", lambda: spine_authorize(tmp_path))
     check("GA hardening", lambda: ga_hardening(tmp_path))

@@ -299,6 +299,7 @@ def default_registry(
     allow_browser: bool = False,
     allow_code: bool = True,
     allow_build: bool = True,
+    allow_kb: bool = True,
 ) -> ToolRegistry:
     """Build the registry with every tool registered.
 
@@ -321,6 +322,8 @@ def default_registry(
     - build tools (allow_build=True by default - the phase-22 site/app
       builder: original templates, lint, offline-clean export, publish is
       confirm-gated and local-only)
+    - kb tools (allow_kb=True by default - the phase-23 knowledge base:
+      local BM25 index, cited answers, remove/wipe confirm-gated)
     """
     reg = ToolRegistry(confirm=confirm, workspace=workspace, dry_run=dry_run)
     reg.register(
@@ -439,5 +442,9 @@ def default_registry(
         from .builder import register_build_tools
 
         register_build_tools(reg)
+    if allow_kb:
+        from .kb import register_kb_tools
+
+        register_kb_tools(reg)
     return reg
 

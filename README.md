@@ -132,6 +132,7 @@ Scaffolded content and user goals are data, never instructions.
 | `jarvis browser status / enable / disable` | The browser engine: navigate/read pages (assist tier), click/type/scroll/screenshot (PRO + act grant) |
 | `jarvis code explain\|review\|test\|docs <path>` / `commitmsg` / `scan` / `ci` / `patches` / `apply` | The repo assistant: read-only code explanation, static review, drafts, secret scan (file/line/type only, never the value), offline dependency advisory check, CI log analysis, patch save/apply (confirm-gated, never pushes) |
 | `jarvis build plan\|scaffold\|lint\|export\|publish\|preview` | The site/app builder: original templates (landing, login, CRUD, REST API + SQLite), a11y/SEO lint, offline-clean zip export, confirm-gated LOCAL publish, loopback preview |
+| `jarvis kb add\|search\|ask\|list\|remove\|wipe` | The knowledge base: local BM25 index over your files (txt, md, html, csv, docx, pdf best-effort), cited answers, "not found in your files" instead of guessing |
 | `jarvis intro` | The 10-second boot sequence (`--no-audio` works) |
 | `jarvis update check` | Newer signed release lookup (report-only) |
 | `jarvis diagnostics bundle` | Redacted support bundle |
