@@ -307,6 +307,7 @@ def default_registry(
     allow_study: bool = True,
     allow_models: bool = True,
     allow_workspaces: bool = True,
+    allow_security: bool = True,
 ) -> ToolRegistry:
     """Build the registry with every tool registered.
 
@@ -345,6 +346,8 @@ def default_registry(
       list local servers, switch the local brain; pull/remove stay CLI)
     - workspace tools (allow_workspaces=True by default - the phase-31
       isolation layer: list workspaces and the active one)
+    - security tools (allow_security=True by default - the phase-32 center:
+      the masked inventory and recommended fixes)
     """
     reg = ToolRegistry(confirm=confirm, workspace=workspace, dry_run=dry_run)
     reg.register(
@@ -495,5 +498,9 @@ def default_registry(
         from .workspaces import register_workspace_tools
 
         register_workspace_tools(reg)
+    if allow_security:
+        from .security import register_security_tools
+
+        register_security_tools(reg)
     return reg
 

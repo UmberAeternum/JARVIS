@@ -157,7 +157,10 @@ def create_backup(out_path: Path, include_secrets: bool = False,
                          iterations=480_000)
         key = base64.urlsafe_b64encode(kdf.derive(passphrase.encode("utf-8")))
         token = Fernet(key).encrypt(payload)
-        payload = b"UMBRA-ENC1:" + salt + b":" + token
+        # the salt is base64url so the ':' separator can never collide with
+        # its bytes (raw random salt bytes broke decryption ~6% of the time)
+        salt_b64 = base64.urlsafe_b64encode(salt)
+        payload = b"UMBRA-ENC1:" + salt_b64 + b":" + token
     out_path.write_bytes(payload)
     return (f"BACKUP: {out_path} ({len(files)} file(s), {len(payload):,} bytes, "
             f"{'encrypted, ' if passphrase else ''}secrets "
@@ -183,7 +186,8 @@ def restore_backup(archive_path: Path, passphrase: str = "",
         import base64
 
         try:
-            _magic, salt, token = payload.split(b":", 2)
+            _magic, salt_b64, token = payload.split(b":", 2)
+            salt = base64.urlsafe_b64decode(salt_b64)
             kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt,
                              iterations=480_000)
             key = base64.urlsafe_b64encode(kdf.derive(passphrase.encode("utf-8")))

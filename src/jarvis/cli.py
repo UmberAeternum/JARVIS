@@ -579,6 +579,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "  models      list|pull|remove|bench|use - local model manager (Ollama/LM Studio)\n"
             "  offline     on|off|status - the socket-level offline wall (loopback stays up)\n"
             "  workspace   list|use|create|grant|delete|share|import - workspaces and roles\n"
+            "  security    status|review|selftest - the security center\n"
             "  stop        the kill switch: halt all running actions (stop --clear to rearm)\n"
             "  intro       the 10-second boot sequence (--no-audio to skip speech)\n"
             "  api         token rotate | token show | token issue --scopes health,tools,chat [--days N] - local API credentials\n"
@@ -1706,6 +1707,24 @@ def _dispatch(argv: list[str] | None = None) -> int:
                       "import <name> <bundle> [--passphrase p]")
         return 1
 
+    if argv and argv[0] == "security":
+        # Phase 32 - the security center. Masks everywhere; the selftest runs
+        # the built-in red-team probes offline.
+        from . import security as security_module
+
+        sub = argv[1] if len(argv) > 1 else "status"
+        if sub == "review":
+            console.print(security_module.review_text())
+            return 0
+        if sub == "selftest":
+            ok, lines = security_module.selftest()
+            for line in lines:
+                console.print(line)
+            console.print("[green]SELFTEST PASS[/]" if ok else "[red]SELFTEST FAIL[/]")
+            return 0 if ok else 1
+        console.print(security_module.status_text())
+        return 0
+
     if argv and argv[0] == "usage":
         # Phase 26 - the usage/cost dashboard data (route-log metadata only).
         from . import usage as usage_module
@@ -2097,7 +2116,11 @@ def _dispatch(argv: list[str] | None = None) -> int:
             return 0 if ok else 1
         return _license_command(console, argv[1:])
     if argv and argv[0] == "setup":
-        from .wizard import run_wizard, setup_noninteractive
+        # NOTE: import setup_noninteractive only - importing run_wizard here
+        # would shadow the module-level import and turn the bare-chat
+        # fallthrough (below) into an UnboundLocalError whenever _dispatch
+        # walks past this branch with no config on disk.
+        from .wizard import setup_noninteractive
 
         rest = argv[1:]
         if "--yes" in rest:

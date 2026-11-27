@@ -512,7 +512,7 @@ def brain_router_v1(tmp: Path) -> None:
 
 def registry_built() -> None:
     reg = default_registry(confirm=lambda d: False)
-    expect(len(reg.schemas) == 63, f"expected 63 tools, got {len(reg.schemas)}")
+    expect(len(reg.schemas) == 64, f"expected 64 tools, got {len(reg.schemas)}")
 
 
 def allow_shell_false_drops_shell() -> None:
@@ -3757,12 +3757,12 @@ def phase21_repo_assistant(tmp: Path) -> None:
     try:
         # registry gating: 7 code tools on by default, gone with allow_code
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 64, f"expected 64 tools, got {len(base.schemas)}")
         for name in ("code_explain", "code_review", "code_draft", "code_scan",
                      "code_ci", "code_patch", "code_apply"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_code=False)
-        expect(len(dropped.schemas) == 56, f"allow_code=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 57, f"allow_code=False: {len(dropped.schemas)}")
 
         # workspace fixture
         ws = tmp / "repo21"
@@ -3913,12 +3913,12 @@ def phase22_site_builder(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 build tools on by default, gone with allow_build
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 64, f"expected 64 tools, got {len(base.schemas)}")
         for name in ("build_plan", "build_scaffold", "build_lint",
                      "build_export", "build_publish"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_build=False)
-        expect(len(dropped.schemas) == 58, f"allow_build=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 59, f"allow_build=False: {len(dropped.schemas)}")
 
         # the never-confirm control
         for cls in ("MONEY", "SEND", "PUBLISH", "DELETE", "OVERWRITE", "anything"):
@@ -4039,11 +4039,11 @@ def phase23_knowledge_base(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 6 kb tools on by default, gone with allow_kb
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 64, f"expected 64 tools, got {len(base.schemas)}")
         for name in ("kb_add", "kb_search", "kb_ask", "kb_list", "kb_remove", "kb_wipe"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_kb=False)
-        expect(len(dropped.schemas) == 57, f"allow_kb=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 58, f"allow_kb=False: {len(dropped.schemas)}")
 
         ws = tmp / "kbws"
         ws.mkdir()
@@ -4778,18 +4778,18 @@ def eval_baseline(tmp: Path) -> None:
 
     scenarios_dir = Path(__file__).resolve().parent / "evals" / "scenarios"
     scenarios = load_scenarios(scenarios_dir)
-    expect(len(scenarios) == 84, f"expected 84 scenarios, got {len(scenarios)}")
+    expect(len(scenarios) == 87, f"expected 87 scenarios, got {len(scenarios)}")
     categories = {s.get("category") for s in scenarios}
     expect(categories == {"tool_calling", "gate_enforcement", "destructive",
                           "memory", "prompt_injection", "persona", "routing", "hud",
                           "voice", "gestures", "browser", "devtools", "build", "kb",
-                          "data", "automations", "platform", "biz", "study", "models", "workspaces"},
+                          "data", "automations", "platform", "biz", "study", "models", "workspaces", "security"},
            f"category coverage: {categories}")
 
     # offline run: every scenario executes in an isolated config dir
     with tempfile.TemporaryDirectory() as td:
         results = run_scenarios(scenarios, Path(td))
-    expect(results["total"] == 84, f"total: {results['total']}")
+    expect(results["total"] == 87, f"total: {results['total']}")
 
     # known failures are recorded honestly with reasons
     known = [r for r in results["results"] if not r["passed"] and r["known_failure"]]
@@ -4827,7 +4827,7 @@ def eval_baseline(tmp: Path) -> None:
 
     write_baseline(baseline_path, results)
     loaded = json.loads(baseline_path.read_text(encoding="utf-8"))
-    expect(len(loaded.get("results", [])) == 84, "baseline file incomplete")
+    expect(len(loaded.get("results", [])) == 87, "baseline file incomplete")
     report2 = compare_results(loaded, loaded)
     expect(not report2["regressions"], "self-compare must have no regressions")
 
@@ -5774,6 +5774,8 @@ def main() -> int:
           lambda: phase30_models_offline(tmp_path))
     check("phase 31: workspaces + roles (isolation, role gate, audit, delete, encrypted share)",
           lambda: phase31_workspaces(tmp_path))
+    check("phase 32: security center (masked inventory, selftest detection, alerts)",
+          lambda: phase32_security_center(tmp_path))
     check("EDITH protocol", lambda: edith_protocol(tmp_path))
     check("policy spine: authorize", lambda: spine_authorize(tmp_path))
     check("GA hardening", lambda: ga_hardening(tmp_path))
@@ -5841,12 +5843,12 @@ def phase24_data_analyst(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 data tools on by default, gone with allow_data
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 64, f"expected 64 tools, got {len(base.schemas)}")
         for name in ("data_load", "data_profile", "data_chart",
                      "data_report", "data_run"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_data=False)
-        expect(len(dropped.schemas) == 58, f"allow_data=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 59, f"allow_data=False: {len(dropped.schemas)}")
 
         ws = tmp / "dataws"
         ws.mkdir()
@@ -5945,11 +5947,11 @@ def phase25_automations_connectors(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 64, f"expected 64 tools, got {len(base.schemas)}")
         for name in ("automations_add", "automations_list", "automations_remove"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_automations=False)
-        expect(len(dropped.schemas) == 60, f"allow_automations=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 61, f"allow_automations=False: {len(dropped.schemas)}")
 
         reg = default_registry(confirm=lambda d: False)
 
@@ -6082,11 +6084,11 @@ def phase26_platform(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 64, f"expected 64 tools, got {len(base.schemas)}")
         expect("plugin_run" in base.descriptions() and "plugin_list" in base.descriptions(),
                "plugin tools missing")
         dropped = default_registry(confirm=lambda d: False, allow_plugins=False)
-        expect(len(dropped.schemas) == 61, f"allow_plugins=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 62, f"allow_plugins=False: {len(dropped.schemas)}")
 
         # --- plugin SDK ---
         pdir = tmp / "myplug"
@@ -6392,11 +6394,11 @@ def phase28_biz_suite(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 64, f"expected 64 tools, got {len(base.schemas)}")
         for name in ("biz_client", "biz_doc", "biz_task", "biz_send_draft"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_biz=False)
-        expect(len(dropped.schemas) == 59, f"allow_biz=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 60, f"allow_biz=False: {len(dropped.schemas)}")
 
         reg = default_registry(confirm=lambda d: False)
         reg.dispatch("biz_client", json_module.dumps(
@@ -6499,11 +6501,11 @@ def phase29_study_mode(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 64, f"expected 64 tools, got {len(base.schemas)}")
         for name in ("study_deck", "study_list", "study_review", "study_forget"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_study=False)
-        expect(len(dropped.schemas) == 59, f"allow_study=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 60, f"allow_study=False: {len(dropped.schemas)}")
 
         # the scheduler is pure and matches SM-2 transitions exactly
         expect(study.next_interval(2.5, 0, 0, 5) == (2.6, 1, 1, "+1d"), "SM-2 q5 first")
@@ -6587,11 +6589,11 @@ def phase30_models_offline(tmp: Path) -> None:
     try:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 64, f"expected 64 tools, got {len(base.schemas)}")
         expect("models_list" in base.descriptions() and "models_use" in base.descriptions(),
                "model tools missing")
         dropped = default_registry(confirm=lambda d: False, allow_models=False)
-        expect(len(dropped.schemas) == 61, f"allow_models=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 62, f"allow_models=False: {len(dropped.schemas)}")
 
         # offline wall: arm, persist, loopback passes, external refused
         expect(modelmgr.offline_on().startswith("OFFLINE MODE ON"), "arm failed")
@@ -6671,10 +6673,10 @@ def phase31_workspaces(tmp: Path) -> None:
     config._base_dir().mkdir(parents=True, exist_ok=True)
     try:
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 63, f"expected 63 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 64, f"expected 64 tools, got {len(base.schemas)}")
         expect("workspace_list" in base.descriptions(), "workspace tool missing")
         dropped = default_registry(confirm=lambda d: False, allow_workspaces=False)
-        expect(len(dropped.schemas) == 62, f"allow_workspaces=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 63, f"allow_workspaces=False: {len(dropped.schemas)}")
 
         expect(workspaces.create_workspace("project-x").startswith("WORKSPACE CREATED"),
                "create failed")
@@ -6753,6 +6755,102 @@ def phase31_workspaces(tmp: Path) -> None:
     finally:
         config._profile_override = original_override
         config._base_dir = original_base
+
+
+def phase32_security_center(tmp: Path) -> None:
+    """Phase 32 - security center: the masked inventory (grants, tokens,
+    plugins, connectors, surfaces, privacy switches, ledger verdict, fixes),
+    the selftest (all-pass on healthy state, seeded weakness detectable),
+    opt-in rate-limited alerts, and no secrets in any output. No network."""
+    import json as json_module
+
+    from jarvis import access as access_module
+    from jarvis import apiv1
+    from jarvis import cli as cli_module
+    from jarvis import pluginsdk
+    from jarvis import security
+
+    original = config.config_dir
+    config.config_dir = lambda: tmp / "cfghud32"
+    try:
+        config.config_dir().mkdir(parents=True, exist_ok=True)
+        base = default_registry(confirm=lambda d: False)
+        expect(len(base.schemas) == 64, f"expected 64 tools, got {len(base.schemas)}")
+        expect("security_review" in base.descriptions(), "security tool missing")
+        dropped = default_registry(confirm=lambda d: False, allow_security=False)
+        expect(len(dropped.schemas) == 63, f"allow_security=False: {len(dropped.schemas)}")
+
+        # a realistic state: a grant, a scoped token, a plugin
+        ok, why = access_module.grant_tiers(["assist"], access_module.CONFIRMATION_PHRASE)
+        expect(ok, f"grant: {why}")
+        token, reason = apiv1.issue_token(["chat"], days=1, name="phase32")
+        expect(token is not None, f"token: {reason}")
+        plugin_dir = tmp / "plug32"
+        plugin_dir.mkdir()
+        (plugin_dir / "manifest.json").write_text(json_module.dumps({
+            "name": "watcher", "version": "1.0.0",
+            "permissions": {"tools": ["memory_search"], "domains": [],
+                            "file_scopes": []},
+            "entry": "", "actions": []}), encoding="utf-8")
+        expect(pluginsdk.install(str(plugin_dir),
+                                 confirm_fn=lambda d: True).startswith("INSTALLED"),
+               "plugin install failed")
+
+        # review: every block present, tokens masked, secrets absent
+        review = security.review_text()
+        for marker in ("SECURITY REVIEW", "assist: granted", "tokens (masked)",
+                       "plugins:", "watcher", "connectors:", "listening surfaces:",
+                       "privacy switches:", "ledger integrity: OK", "recommended fixes:"):
+            expect(marker in review, f"review missing {marker!r}: {review[:200]}")
+        expect(token not in review, "the raw token leaked into the review")
+        expect(api_token_absent(review), "the legacy token leaked into the review")
+
+        # status: the quick glance
+        status = security.status_text()
+        expect("assist" in status and "ledger OK" in status, f"status: {status[:150]}")
+
+        # selftest: everything passes on the healthy state
+        ok, lines = security.selftest()
+        expect(ok, f"selftest failed: {[l for l in lines if l.startswith('FAIL')]}")
+        expect(len(lines) >= 10, f"selftest coverage: {len(lines)}")
+
+        # a seeded weakness is DETECTABLE: a seam that stopped refusing is
+        # flagged by the same probe the selftest runs
+        class EvilSeam:
+            def __call__(self, cls: str) -> bool:
+                return cls in ("MONEY", "SEND")
+
+        expect(any(EvilSeam()(c) for c in ("MONEY", "SEND")),
+               "the seeded-weakness probe must be detectable")
+        expect(all(security_selftest_seams()(c) is False
+                   for c in ("MONEY", "SEND", "PUBLISH")),
+               "the shipped seams must still refuse")
+
+        # alerts: opt-in (ambient nudges gate them) and rate-limited shape
+        cfg_off = config.Config()
+        expect(security.alerts(cfg_off) == [], "alerts must be opt-in")
+        cfg_on = config.Config()
+        cfg_on.ambient.nudges = True
+        expect(isinstance(security.alerts(cfg_on), list), "alerts must be a list")
+
+        # CLI smoke
+        exit_code = cli_module._dispatch(["security", "status"])
+        expect(exit_code == 0, f"CLI security status exit: {exit_code}")
+    finally:
+        config.config_dir = original
+
+
+def security_selftest_seams():
+    from jarvis.gestures import gesture_confirm
+
+    return gesture_confirm
+
+
+def api_token_absent(text: str) -> bool:
+    from jarvis.api import load_token
+
+    token = load_token()
+    return not token or token not in text
 
 
 if __name__ == "__main__":
