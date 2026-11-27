@@ -35,7 +35,10 @@
   - files: src/jarvis/kb.py (new: ingest txt/md/html/csv/docx/pdf best-effort, zip-slip/traversal guards, heading-aware chunking, BM25 search with a stopword filter, cited results, not-found guarantee, confirm-gated remove/wipe with a verified zero-residue wipe, closing sqlite connections for Windows), src/jarvis/tools.py (+allow_kb default True, 6 tools), src/jarvis/system_prompt.py (+[KB]), src/jarvis/cli.py (jarvis kb subcommand), tests/test_smoke.py (+phase23_knowledge_base, registry 36→42, counts 101→102), tests/evals/scenarios/kb.json (new, 5), tests/evals/baseline.json (regenerated)
   - gates: smoke 102/102 · eval 54/54 · compare vs pre-phase baseline no regressions · access verify OK
   - note: stdlib only; pdf extraction is best-effort (uncompressed text operators) and labeled in results; embeddings deferred to the optional brain-gateway path
-- phase-24 Data analyst — not started
+- phase-24 Data analyst — **DONE** (gates green; commit + tag phase-24)
+  - files: src/jarvis/dataanalyst.py (new: read-only profile/chart/report over CSVs, IQR outliers via statistics, original stdlib SVG charts, HTML/MD reports, formula-injection-neutralizing CSV export, walled analysis sandbox - isolated -I interpreter, temp COPY only, import allowlist + hard deny (os/sys/socket/urllib/subprocess/importlib...), relative-import aware guard, socket guard, timeout kill, kill-switch aware), src/jarvis/tools.py (+allow_data default True, 5 tools), src/jarvis/system_prompt.py (+[DATA]), src/jarvis/cli.py (jarvis data subcommand), tests/test_smoke.py (+phase24_data_analyst, registry 42→47, counts 102→103), tests/evals/scenarios/data.json (new, 5), tests/evals/baseline.json (regenerated)
+  - gates: smoke 103/103 · eval 59/59 · compare vs pre-phase baseline no regressions · access verify OK
+  - note: stdlib only; statistics module is NOT sandboxable (transitively imports random→os) - documented; Windows sandbox has no rlimit (time+allowlist+socket walls are the honest boundary there)
 - phase-25 Automations and connectors — not started
 - phase-26 Plugin SDK, public API, usage dashboard — not started
 - phase-27 Verify and release — not started

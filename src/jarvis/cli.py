@@ -1347,6 +1347,55 @@ def _dispatch(argv: list[str] | None = None) -> int:
         console.print("usage: jarvis kb add <file...> | search <query> | ask <question> | list | remove <path> | wipe")
         return 1
 
+    if argv and argv[0] == "data":
+        # Phase 24 - the data analyst. Read-only over the source file; the
+        # analysis sandbox is walled (temp copy, import allowlist, no
+        # network, timeout); UMBRA gives no statistical or business advice.
+        from . import dataanalyst
+
+        sub = argv[1] if len(argv) > 1 else ""
+        rest = argv[2:]
+        workspace = Path.cwd()
+
+        def _opt(flag: str) -> str | None:
+            return rest[rest.index(flag) + 1] if flag in rest and rest.index(flag) + 1 < len(rest) else None
+
+        if sub == "load" and rest:
+            console.print(dataanalyst.load_preview(workspace, rest[0]))
+            return 0
+        if sub == "profile" and rest:
+            console.print(dataanalyst.profile(workspace, rest[0]))
+            return 0
+        if sub == "chart" and rest:
+            out = _opt("--out") or ""
+            kind = _opt("--kind") or "line"
+            column = _opt("--column") or ""
+            console.print(dataanalyst.chart(workspace, rest[0], column, kind, out))
+            return 0
+        if sub == "report" and rest:
+            fmt = _opt("--fmt") or "html"
+            out = _opt("--out") or ""
+            console.print(dataanalyst.build_report(workspace, rest[0], fmt, out))
+            return 0
+        if sub == "export" and rest and "--out" in rest:
+            console.print(dataanalyst.export_csv(workspace, rest[0], _opt("--out") or ""))
+            return 0
+        if sub == "run" and rest and "--code-file" in rest:
+            code_path = _opt("--code-file")
+            try:
+                code = Path(code_path or "").read_text(encoding="utf-8")
+            except OSError as exc:
+                console.print(f"[red]could not read code: {exc}[/]")
+                return 1
+            console.print(dataanalyst.run_analysis(workspace, rest[0], code))
+            return 0
+        console.print(
+            "usage: jarvis data load|profile|chart|report|export <file.csv> "
+            "[--column X] [--kind line|bar] [--fmt html|md] [--out path] | "
+            "run <file.csv> --code-file <script.py>"
+        )
+        return 1
+
     if argv and argv[0] == "stop":
         # Phase 11 - the global kill switch (HIGH-CONSEQUENCE rules).
         from . import hud as hud_module

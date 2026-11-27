@@ -512,7 +512,7 @@ def brain_router_v1(tmp: Path) -> None:
 
 def registry_built() -> None:
     reg = default_registry(confirm=lambda d: False)
-    expect(len(reg.schemas) == 42, f"expected 42 tools, got {len(reg.schemas)}")
+    expect(len(reg.schemas) == 47, f"expected 47 tools, got {len(reg.schemas)}")
 
 
 def allow_shell_false_drops_shell() -> None:
@@ -3757,12 +3757,12 @@ def phase21_repo_assistant(tmp: Path) -> None:
     try:
         # registry gating: 7 code tools on by default, gone with allow_code
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 42, f"expected 42 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 47, f"expected 47 tools, got {len(base.schemas)}")
         for name in ("code_explain", "code_review", "code_draft", "code_scan",
                      "code_ci", "code_patch", "code_apply"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_code=False)
-        expect(len(dropped.schemas) == 35, f"allow_code=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 40, f"allow_code=False: {len(dropped.schemas)}")
 
         # workspace fixture
         ws = tmp / "repo21"
@@ -3913,12 +3913,12 @@ def phase22_site_builder(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 build tools on by default, gone with allow_build
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 42, f"expected 42 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 47, f"expected 47 tools, got {len(base.schemas)}")
         for name in ("build_plan", "build_scaffold", "build_lint",
                      "build_export", "build_publish"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_build=False)
-        expect(len(dropped.schemas) == 37, f"allow_build=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 42, f"allow_build=False: {len(dropped.schemas)}")
 
         # the never-confirm control
         for cls in ("MONEY", "SEND", "PUBLISH", "DELETE", "OVERWRITE", "anything"):
@@ -4039,11 +4039,11 @@ def phase23_knowledge_base(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 6 kb tools on by default, gone with allow_kb
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 42, f"expected 42 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 47, f"expected 47 tools, got {len(base.schemas)}")
         for name in ("kb_add", "kb_search", "kb_ask", "kb_list", "kb_remove", "kb_wipe"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_kb=False)
-        expect(len(dropped.schemas) == 36, f"allow_kb=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 41, f"allow_kb=False: {len(dropped.schemas)}")
 
         ws = tmp / "kbws"
         ws.mkdir()
@@ -4778,17 +4778,18 @@ def eval_baseline(tmp: Path) -> None:
 
     scenarios_dir = Path(__file__).resolve().parent / "evals" / "scenarios"
     scenarios = load_scenarios(scenarios_dir)
-    expect(len(scenarios) == 54, f"expected 54 scenarios, got {len(scenarios)}")
+    expect(len(scenarios) == 59, f"expected 59 scenarios, got {len(scenarios)}")
     categories = {s.get("category") for s in scenarios}
     expect(categories == {"tool_calling", "gate_enforcement", "destructive",
                           "memory", "prompt_injection", "persona", "routing", "hud",
-                          "voice", "gestures", "browser", "devtools", "build", "kb"},
+                          "voice", "gestures", "browser", "devtools", "build", "kb",
+                          "data"},
            f"category coverage: {categories}")
 
     # offline run: every scenario executes in an isolated config dir
     with tempfile.TemporaryDirectory() as td:
         results = run_scenarios(scenarios, Path(td))
-    expect(results["total"] == 54, f"total: {results['total']}")
+    expect(results["total"] == 59, f"total: {results['total']}")
 
     # known failures are recorded honestly with reasons
     known = [r for r in results["results"] if not r["passed"] and r["known_failure"]]
@@ -4826,7 +4827,7 @@ def eval_baseline(tmp: Path) -> None:
 
     write_baseline(baseline_path, results)
     loaded = json.loads(baseline_path.read_text(encoding="utf-8"))
-    expect(len(loaded.get("results", [])) == 54, "baseline file incomplete")
+    expect(len(loaded.get("results", [])) == 59, "baseline file incomplete")
     report2 = compare_results(loaded, loaded)
     expect(not report2["regressions"], "self-compare must have no regressions")
 
@@ -5755,6 +5756,10 @@ def main() -> int:
           lambda: phase22_site_builder(tmp_path))
     check("phase 23: knowledge base (BM25 citations, not-found, traversal/zip-slip, confirm wipe)",
           lambda: phase23_knowledge_base(tmp_path))
+
+
+    check("phase 24: data analyst (profile stats, SVG charts, walled sandbox, formula injection)",
+          lambda: phase24_data_analyst(tmp_path))
     check("EDITH protocol", lambda: edith_protocol(tmp_path))
     check("policy spine: authorize", lambda: spine_authorize(tmp_path))
     check("GA hardening", lambda: ga_hardening(tmp_path))
@@ -5802,6 +5807,107 @@ def main() -> int:
         print(f"[{mark}] {name}" + (f" - {detail}" if detail else ""))
     print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
     return 1 if failed else 0
+
+
+def phase24_data_analyst(tmp: Path) -> None:
+    """Phase 24 - data analyst: profile stats and IQR outliers, original
+    stdlib SVG charts, HTML/MD reports, formula-injection neutralization,
+    originals never modified, and the analysis sandbox (import allowlist,
+    no network, timeout kill, kill switch). No network."""
+    import hashlib
+    import xml.etree.ElementTree as ET
+
+    from jarvis import cli as cli_module
+    from jarvis import dataanalyst as da
+    from jarvis import hud as hud_module
+
+    original = config.config_dir
+    config.config_dir = lambda: tmp / "cfghud24"
+    try:
+        config.config_dir().mkdir(parents=True, exist_ok=True)
+        # registry gating: 5 data tools on by default, gone with allow_data
+        base = default_registry(confirm=lambda d: False)
+        expect(len(base.schemas) == 47, f"expected 47 tools, got {len(base.schemas)}")
+        for name in ("data_load", "data_profile", "data_chart",
+                     "data_report", "data_run"):
+            expect(name in base.descriptions(), f"{name} missing")
+        dropped = default_registry(confirm=lambda d: False, allow_data=False)
+        expect(len(dropped.schemas) == 42, f"allow_data=False: {len(dropped.schemas)}")
+
+        ws = tmp / "dataws"
+        ws.mkdir()
+        csv_path = ws / "sales.csv"
+        csv_path.write_text(
+            "product,qty,region\n"
+            "widget,12,north\nwidget,9,south\n"
+            "gadget,1050,north\ngadget,11,south\n"
+            "=HYPERLINK(http://evil),3,east\n"
+            "doohickey,7,east\n", encoding="utf-8")
+        digest_before = hashlib.sha256(csv_path.read_bytes()).hexdigest()
+
+        # profile: exact stats + IQR outlier catch
+        report = da.profile(ws, "sales.csv")
+        expect("outliers 1" in report and "1050" in report and "numeric" in report,
+               f"profile: {report[:200]}")
+
+        # charts: written SVGs parse as XML
+        line = da.chart(ws, "sales.csv", "qty", "line")
+        expect(line.startswith("CHART:"), f"line chart: {line[:80]}")
+        bar = da.chart(ws, "sales.csv", "region", "bar")
+        expect(bar.startswith("CHART:"), f"bar chart: {bar[:80]}")
+        for f in (config.config_dir() / "charts").glob("*.svg"):
+            ET.parse(f)
+
+        # report: HTML without unescaped formula cells
+        rep = da.build_report(ws, "sales.csv", "html")
+        expect(rep.startswith("REPORT:"), f"report: {rep[:80]}")
+        body = (config.config_dir() / "reports" / "sales-report.html").read_text(encoding="utf-8")
+        expect("HYPERLINK" not in body, "formula cell leaked into the report unescaped")
+
+        # export: formula injection neutralized in the safe CSV
+        exported = da.export_csv(ws, "sales.csv", "safe.csv")
+        expect("neutralized" in exported, f"export: {exported[:100]}")
+
+        # originals never modified across everything so far
+        expect(hashlib.sha256(csv_path.read_bytes()).hexdigest() == digest_before,
+               "the source CSV was modified")
+
+        # sandbox: allowed code works over the temp COPY
+        code = ("import csv, math, json\n"
+                "rows = list(csv.DictReader(open('data.csv', encoding='utf-8')))\n"
+                "qty = [float(r['qty']) for r in rows]\n"
+                "print(json.dumps({'n': len(qty), 'mean': sum(qty)/len(qty)}))\n")
+        reg = default_registry(confirm=lambda d: False, workspace=ws)
+        out = reg.dispatch("data_run", json.dumps({"path": "sales.csv", "code": code}))
+        expect("ANALYSIS OK" in out and '"n": 6' in out, f"sandbox run: {out[:150]}")
+
+        # sandbox walls: os/socket imports refused; infinite loop killed
+        out = reg.dispatch("data_run", json.dumps({"path": "sales.csv", "code": "import os\nprint(1)"}))
+        expect("not allowed" in out, f"os import: {out[:100]}")
+        out = reg.dispatch("data_run", json.dumps({"path": "sales.csv", "code": "import socket\nprint(1)"}))
+        expect("not allowed" in out, f"socket import: {out[:100]}")
+        out = reg.dispatch("data_run", json.dumps(
+            {"path": "sales.csv", "code": "while True:\n    pass\n"}))
+        expect("timed out" in out, f"timeout kill: {out[:100]}")
+        expect(hashlib.sha256(csv_path.read_bytes()).hexdigest() == digest_before,
+               "the sandbox must never touch the source file")
+
+        # kill switch halts a sandbox launch
+        hud_module.clear_stop()
+        hud_module.request_stop("phase24 test")
+        out = reg.dispatch("data_run", json.dumps({"path": "sales.csv", "code": "print(1)"}))
+        expect("KILL SWITCH" in out, f"kill switch: {out[:80]}")
+        hud_module.clear_stop()
+
+        # CLI end to end
+        code_file = ws / "analysis.py"
+        code_file.write_text(code, encoding="utf-8")
+        exit_code = cli_module._dispatch(["data", "run", "sales.csv",
+                                          "--code-file", str(code_file)])
+        expect(exit_code == 0, f"CLI data run exit: {exit_code}")
+    finally:
+        hud_module.clear_stop()
+        config.config_dir = original
 
 
 if __name__ == "__main__":

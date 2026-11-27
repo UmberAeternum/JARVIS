@@ -300,6 +300,7 @@ def default_registry(
     allow_code: bool = True,
     allow_build: bool = True,
     allow_kb: bool = True,
+    allow_data: bool = True,
 ) -> ToolRegistry:
     """Build the registry with every tool registered.
 
@@ -324,6 +325,8 @@ def default_registry(
       confirm-gated and local-only)
     - kb tools (allow_kb=True by default - the phase-23 knowledge base:
       local BM25 index, cited answers, remove/wipe confirm-gated)
+    - data tools (allow_data=True by default - the phase-24 data analyst:
+      read-only profile/chart/report verbs plus a walled analysis sandbox)
     """
     reg = ToolRegistry(confirm=confirm, workspace=workspace, dry_run=dry_run)
     reg.register(
@@ -446,5 +449,9 @@ def default_registry(
         from .kb import register_kb_tools
 
         register_kb_tools(reg)
+    if allow_data:
+        from .dataanalyst import register_data_tools
+
+        register_data_tools(reg)
     return reg
 
