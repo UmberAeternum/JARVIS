@@ -32,7 +32,6 @@
   - gates: smoke 101/101 · eval 49/49 · compare vs pre-phase baseline no regressions · access verify OK
   - note: no new Python dependencies (stdlib only); publish is LOCAL-only by design until connectors land
 - phase-23 Knowledge base — not started
-- phase-23 Knowledge base — not started
 - phase-24 Data analyst — not started
 - phase-25 Automations and connectors — not started
 - phase-26 Plugin SDK, public API, usage dashboard — not started
