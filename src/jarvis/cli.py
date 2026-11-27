@@ -571,6 +571,9 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "  code        explain|review|test|docs <path> | commitmsg | scan | ci | patches | apply - repo assistant\n"
             "  build       plan|scaffold|lint|export|publish|preview - site/app builder (original templates)\n"
             "  kb          add|search|ask|list|remove|wipe - knowledge base over your files\n"
+            "  data        load|profile|chart|report|export|run - the data analyst\n"
+            "  automations add|list|remove|run|serve - rule builder (HIGH-CONSEQUENCE skip+log)\n"
+            "  connectors  status|connect|revoke - official-API integrations (minimum scopes)\n"
             "  stop        the kill switch: halt all running actions (stop --clear to rearm)\n"
             "  intro       the 10-second boot sequence (--no-audio to skip speech)\n"
             "  api         token rotate | token show - the local API credential\n"
@@ -1394,6 +1397,80 @@ def _dispatch(argv: list[str] | None = None) -> int:
             "[--column X] [--kind line|bar] [--fmt html|md] [--out path] | "
             "run <file.csv> --code-file <script.py>"
         )
+        return 1
+
+    if argv and argv[0] == "automations":
+        # Phase 25 - the rule builder. HIGH-CONSEQUENCE actions always skip
+        # + log; webhooks are HMAC-signed, timestamp-fresh, loopback by
+        # default; the kill switch halts every tick.
+        from . import automations
+
+        sub = argv[1] if len(argv) > 1 else "list"
+        rest = argv[2:]
+        if sub == "list":
+            console.print(automations.list_rules())
+            return 0
+        if sub == "add" and len(rest) >= 3:
+            try:
+                trigger_config = json.loads(rest[2])
+                actions = json.loads(rest[3])
+            except (ValueError, IndexError) as exc:
+                console.print(f"[red]bad JSON: {exc}[/]")
+                return 1
+            console.print(automations.add_rule(rest[0], rest[1], trigger_config, actions))
+            return 0
+        if sub == "remove" and rest:
+            console.print(automations.remove_rule(rest[0]))
+            return 0
+        if sub == "run":
+            from .tools import default_registry as _reg
+
+            registry = _reg(confirm=lambda description: False)  # auto-deny gates
+            console.print(automations.run_due_rules(registry))
+            return 0
+        if sub == "serve":
+            lan = "--lan" in rest
+            state = automations.WebhookState(lan=lan)
+            state.registry = None  # webhook actions log; full wiring via serve
+            if lan:
+                console.print("[yellow]WARNING: binding the webhook receiver to "
+                              "the LAN - any device on this network can reach it.[/]")
+            server, port, thread = automations.start_webhook_server(state, preferred_port=0)
+            console.print(f"[green]Webhook receiver:[/] http://"
+                          + ("0.0.0.0" if lan else "127.0.0.1")
+                          + f":{port}/hook/<token> (Ctrl+C stops)")
+            try:
+                import time as _time
+
+                while True:
+                    _time.sleep(3600)
+            except KeyboardInterrupt:
+                pass
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=5)
+            return 0
+        console.print("usage: jarvis automations add <name> <kind> <trigger-json> <actions-json> | "
+                      "list | remove <name> | run | serve [--lan]")
+        return 1
+
+    if argv and argv[0] == "connectors":
+        # Phase 25 - connector lifecycle. Tokens masked, never logged.
+        from . import connectors
+
+        sub = argv[1] if len(argv) > 1 else "status"
+        rest = argv[2:]
+        if sub == "status":
+            console.print(connectors.status())
+            return 0
+        if sub == "connect" and len(rest) >= 2:
+            console.print(connectors.connect(rest[0], rest[1]))
+            return 0
+        if sub == "revoke" and rest:
+            console.print(connectors.revoke(rest[0]))
+            return 0
+        console.print("usage: jarvis connectors status | connect <name> <token> | revoke <name>")
         return 1
 
     if argv and argv[0] == "stop":

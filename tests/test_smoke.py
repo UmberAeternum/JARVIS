@@ -512,7 +512,7 @@ def brain_router_v1(tmp: Path) -> None:
 
 def registry_built() -> None:
     reg = default_registry(confirm=lambda d: False)
-    expect(len(reg.schemas) == 47, f"expected 47 tools, got {len(reg.schemas)}")
+    expect(len(reg.schemas) == 50, f"expected 50 tools, got {len(reg.schemas)}")
 
 
 def allow_shell_false_drops_shell() -> None:
@@ -3757,12 +3757,12 @@ def phase21_repo_assistant(tmp: Path) -> None:
     try:
         # registry gating: 7 code tools on by default, gone with allow_code
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 47, f"expected 47 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 50, f"expected 50 tools, got {len(base.schemas)}")
         for name in ("code_explain", "code_review", "code_draft", "code_scan",
                      "code_ci", "code_patch", "code_apply"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_code=False)
-        expect(len(dropped.schemas) == 40, f"allow_code=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 43, f"allow_code=False: {len(dropped.schemas)}")
 
         # workspace fixture
         ws = tmp / "repo21"
@@ -3913,12 +3913,12 @@ def phase22_site_builder(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 build tools on by default, gone with allow_build
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 47, f"expected 47 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 50, f"expected 50 tools, got {len(base.schemas)}")
         for name in ("build_plan", "build_scaffold", "build_lint",
                      "build_export", "build_publish"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_build=False)
-        expect(len(dropped.schemas) == 42, f"allow_build=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 45, f"allow_build=False: {len(dropped.schemas)}")
 
         # the never-confirm control
         for cls in ("MONEY", "SEND", "PUBLISH", "DELETE", "OVERWRITE", "anything"):
@@ -4039,11 +4039,11 @@ def phase23_knowledge_base(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 6 kb tools on by default, gone with allow_kb
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 47, f"expected 47 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 50, f"expected 50 tools, got {len(base.schemas)}")
         for name in ("kb_add", "kb_search", "kb_ask", "kb_list", "kb_remove", "kb_wipe"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_kb=False)
-        expect(len(dropped.schemas) == 41, f"allow_kb=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 44, f"allow_kb=False: {len(dropped.schemas)}")
 
         ws = tmp / "kbws"
         ws.mkdir()
@@ -4778,18 +4778,18 @@ def eval_baseline(tmp: Path) -> None:
 
     scenarios_dir = Path(__file__).resolve().parent / "evals" / "scenarios"
     scenarios = load_scenarios(scenarios_dir)
-    expect(len(scenarios) == 59, f"expected 59 scenarios, got {len(scenarios)}")
+    expect(len(scenarios) == 64, f"expected 64 scenarios, got {len(scenarios)}")
     categories = {s.get("category") for s in scenarios}
     expect(categories == {"tool_calling", "gate_enforcement", "destructive",
                           "memory", "prompt_injection", "persona", "routing", "hud",
                           "voice", "gestures", "browser", "devtools", "build", "kb",
-                          "data"},
+                          "data", "automations"},
            f"category coverage: {categories}")
 
     # offline run: every scenario executes in an isolated config dir
     with tempfile.TemporaryDirectory() as td:
         results = run_scenarios(scenarios, Path(td))
-    expect(results["total"] == 59, f"total: {results['total']}")
+    expect(results["total"] == 64, f"total: {results['total']}")
 
     # known failures are recorded honestly with reasons
     known = [r for r in results["results"] if not r["passed"] and r["known_failure"]]
@@ -4827,7 +4827,7 @@ def eval_baseline(tmp: Path) -> None:
 
     write_baseline(baseline_path, results)
     loaded = json.loads(baseline_path.read_text(encoding="utf-8"))
-    expect(len(loaded.get("results", [])) == 59, "baseline file incomplete")
+    expect(len(loaded.get("results", [])) == 64, "baseline file incomplete")
     report2 = compare_results(loaded, loaded)
     expect(not report2["regressions"], "self-compare must have no regressions")
 
@@ -5760,6 +5760,8 @@ def main() -> int:
 
     check("phase 24: data analyst (profile stats, SVG charts, walled sandbox, formula injection)",
           lambda: phase24_data_analyst(tmp_path))
+    check("phase 25: automations + connectors (HMAC webhooks, HIGH-CONSEQUENCE skip, caps, token masking)",
+          lambda: phase25_automations_connectors(tmp_path))
     check("EDITH protocol", lambda: edith_protocol(tmp_path))
     check("policy spine: authorize", lambda: spine_authorize(tmp_path))
     check("GA hardening", lambda: ga_hardening(tmp_path))
@@ -5827,12 +5829,12 @@ def phase24_data_analyst(tmp: Path) -> None:
         config.config_dir().mkdir(parents=True, exist_ok=True)
         # registry gating: 5 data tools on by default, gone with allow_data
         base = default_registry(confirm=lambda d: False)
-        expect(len(base.schemas) == 47, f"expected 47 tools, got {len(base.schemas)}")
+        expect(len(base.schemas) == 50, f"expected 50 tools, got {len(base.schemas)}")
         for name in ("data_load", "data_profile", "data_chart",
                      "data_report", "data_run"):
             expect(name in base.descriptions(), f"{name} missing")
         dropped = default_registry(confirm=lambda d: False, allow_data=False)
-        expect(len(dropped.schemas) == 42, f"allow_data=False: {len(dropped.schemas)}")
+        expect(len(dropped.schemas) == 45, f"allow_data=False: {len(dropped.schemas)}")
 
         ws = tmp / "dataws"
         ws.mkdir()
@@ -5905,6 +5907,144 @@ def phase24_data_analyst(tmp: Path) -> None:
         exit_code = cli_module._dispatch(["data", "run", "sales.csv",
                                           "--code-file", str(code_file)])
         expect(exit_code == 0, f"CLI data run exit: {exit_code}")
+    finally:
+        hud_module.clear_stop()
+        config.config_dir = original
+
+
+def phase25_automations_connectors(tmp: Path) -> None:
+    """Phase 25 - automations and connectors: rule CRUD with the permission
+    summary, HIGH-CONSEQUENCE skip+log, daily caps + min interval, HMAC
+    webhooks (forged/stale/replay/unknown rejected, loopback), kill switch,
+    connector store with masked tokens and revoke. No network."""
+    import hashlib
+    import hmac as hmac_module
+    import http.client
+    import json as json_module
+    import time as time_module
+
+    from jarvis import automations as am
+    from jarvis import cli as cli_module
+    from jarvis import connectors
+    from jarvis import hud as hud_module
+
+    original = config.config_dir
+    config.config_dir = lambda: tmp / "cfghud25"
+    try:
+        config.config_dir().mkdir(parents=True, exist_ok=True)
+        base = default_registry(confirm=lambda d: False)
+        expect(len(base.schemas) == 50, f"expected 50 tools, got {len(base.schemas)}")
+        for name in ("automations_add", "automations_list", "automations_remove"):
+            expect(name in base.descriptions(), f"{name} missing")
+        dropped = default_registry(confirm=lambda d: False, allow_automations=False)
+        expect(len(dropped.schemas) == 47, f"allow_automations=False: {len(dropped.schemas)}")
+
+        reg = default_registry(confirm=lambda d: False)
+
+        # rule CRUD + the permission summary
+        summary = reg.dispatch("automations_add", json_module.dumps({
+            "name": "nightly-note", "trigger_kind": "schedule",
+            "trigger_config": {"interval_minutes": 1},
+            "actions": [{"tool": "memory_save", "args": {"note": "tick"}}]}))
+        expect("high-consequence exposure: none" in summary, f"summary: {summary[:150]}")
+        risky = reg.dispatch("automations_add", json_module.dumps({
+            "name": "bad-rule", "trigger_kind": "schedule",
+            "trigger_config": {"interval_minutes": 1},
+            "actions": [{"tool": "write_file", "args": {"path": "x", "content": "y"}}]}))
+        expect("OVERWRITE" in risky and "SKIPPED" in risky, f"risky summary: {risky[:150]}")
+        dup = reg.dispatch("automations_add", json_module.dumps({
+            "name": "nightly-note", "trigger_kind": "schedule",
+            "trigger_config": {}, "actions": [{"tool": "web_search", "args": {}}]}))
+        expect(dup.startswith("ERROR"), "duplicate rule names must be refused")
+
+        # runner: benign runs, dangerous skips+logs
+        tick = am.run_due_rules(reg)
+        expect("2 rule(s) ran" in tick, f"tick: {tick}")
+        expect("SKIPPED write_file (OVERWRITE)" in json_module.dumps(am.log_tail(5)),
+               "the OVERWRITE action must be skipped+logged")
+
+        # daily cap
+        now = time_module.time()
+        with am._db() as conn:
+            conn.execute("UPDATE rules SET last_run_ts=? WHERE name=?",
+                         (now - 61, "nightly-note"))
+            conn.execute("UPDATE rules SET runs_today=20, runs_day=? WHERE name=?",
+                         (am._now()[:10], "nightly-note"))
+        tick = am.run_due_rules(reg, now=now + 62)
+        expect("1 skipped" in tick, f"cap tick: {tick}")
+        expect("capped" in json_module.dumps(am.log_tail(3)), "cap event missing")
+
+        # webhook server: valid delivery passes, forged/replay rejected
+        state = am.WebhookState()
+        state.registry = reg
+        secret = "testsecret123"
+        with am._db() as conn:
+            conn.execute(
+                "INSERT INTO rules(name, trigger_kind, trigger_config, conditions, "
+                "actions, webhook_secret, created_at) VALUES(?,?,?,?,?,?,?)",
+                ("hooked", "webhook", json_module.dumps({"token": "tok123"}), "[]",
+                 json_module.dumps([{"tool": "memory_save", "args": {"note": "hooked"}}]),
+                 secret, am._now()))
+        state.refresh()
+        server, port, thread = am.start_webhook_server(state, preferred_port=0)
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            body = json_module.dumps({"hello": "world"}).encode()
+            ts = str(int(time_module.time()))
+            sig = hmac_module.new(secret.encode(), f"{ts}.".encode() + body,
+                                  hashlib.sha256).hexdigest()
+            conn.request("POST", "/hook/tok123", body=body,
+                         headers={"X-Signature": sig, "X-Timestamp": ts})
+            resp = conn.getresponse()
+            expect(resp.status == 200, f"valid webhook: {resp.status}")
+            resp.read()
+            conn.request("POST", "/hook/tok123", body=body,
+                         headers={"X-Signature": sig, "X-Timestamp": ts})
+            resp = conn.getresponse()
+            expect(resp.status == 401 and b"replay" in resp.read(), "replay accepted!")
+            conn.request("POST", "/hook/tok123", body=body,
+                         headers={"X-Signature": "f" * 64, "X-Timestamp": ts})
+            resp = conn.getresponse()
+            expect(resp.status == 401 and b"bad signature" in resp.read(), "forged accepted!")
+            conn.request("POST", "/hook/unknown", body=body,
+                         headers={"X-Signature": sig, "X-Timestamp": ts})
+            resp = conn.getresponse()
+            expect(resp.status == 404, f"unknown hook: {resp.status}")
+            resp.read()
+        finally:
+            conn.close()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
+        # kill switch halts ticks and deliveries
+        hud_module.clear_stop()
+        hud_module.request_stop("phase25 test")
+        expect("KILL SWITCH" in am.run_due_rules(reg), "kill switch must halt ticks")
+        expect(am.webhook_deliver(state, "tok123", body, sig, ts)[0] == 503,
+               "kill switch must halt deliveries")
+        hud_module.clear_stop()
+
+        # connectors: mock-validated connect, masked status, revoke clears
+        token = "ghp_" + "a" * 30
+        out = connectors.connect("github", token, validator=lambda t, s: True)
+        expect("CONNECTED" in out, f"connect: {out[:100]}")
+        st = connectors.status()
+        expect(token not in st and "connected" in st, f"status leaks token: {st[:120]}")
+        expect("REVOKED" in connectors.revoke("github"), "revoke failed")
+        expect("not connected" in connectors.status(), "revoke must clear the store")
+        bad = connectors.connect("github", token, validator=lambda t, s: False)
+        expect(bad.startswith("ERROR") and token not in connectors.status(),
+               "a rejected token must never be stored")
+        expect(token not in json_module.dumps(am.log_tail(100)),
+               "tokens must never reach the automation log")
+
+        # remove is confirm-gated; CLI smoke
+        expect(reg.dispatch("automations_remove",
+                            json_module.dumps({"name": "bad-rule"})).startswith("BLOCKED"),
+               "remove without confirmation must block")
+        exit_code = cli_module._dispatch(["connectors", "status"])
+        expect(exit_code == 0, f"CLI connectors status exit: {exit_code}")
     finally:
         hud_module.clear_stop()
         config.config_dir = original

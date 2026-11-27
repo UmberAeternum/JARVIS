@@ -301,6 +301,7 @@ def default_registry(
     allow_build: bool = True,
     allow_kb: bool = True,
     allow_data: bool = True,
+    allow_automations: bool = True,
 ) -> ToolRegistry:
     """Build the registry with every tool registered.
 
@@ -327,6 +328,8 @@ def default_registry(
       local BM25 index, cited answers, remove/wipe confirm-gated)
     - data tools (allow_data=True by default - the phase-24 data analyst:
       read-only profile/chart/report verbs plus a walled analysis sandbox)
+    - automation tools (allow_automations=True by default - the phase-25
+      rule builder: rules can never run HIGH-CONSEQUENCE tools, skip+log)
     """
     reg = ToolRegistry(confirm=confirm, workspace=workspace, dry_run=dry_run)
     reg.register(
@@ -453,5 +456,9 @@ def default_registry(
         from .dataanalyst import register_data_tools
 
         register_data_tools(reg)
+    if allow_automations:
+        from .automations import register_automation_tools
+
+        register_automation_tools(reg)
     return reg
 
